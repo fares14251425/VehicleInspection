@@ -1,0 +1,20 @@
+@page
+@model ImportModel
+@{ ViewData["Title"] = "استيراد أرقام اللوحات"; }
+<h1>استيراد أرقام اللوحات</h1>
+<p>انسخ عمود الأرقام من Excel والصقه هنا (رقم في كل سطر).</p>
+@if (Model.Message != null)
+{
+    <p class="ok">@Model.Message</p>
+}
+<form method="post" class="form">
+    <label>النوع
+        <select name="Kind">
+            <option value="1" selected="@(Model.Kind == VehicleKind.Car)">سيارات</option>
+            <option value="2" selected="@(Model.Kind == VehicleKind.Trailer)">مقطورات</option>
+        </select>
+    </label>
+    <label>الأرقام <textarea asp-for="Text" rows="12"></textarea></label>
+    <label class="check"><input type="checkbox" asp-for="ClearPlaceholders" /> امسح الأرقام المؤقتة (سيارة-001 ...) اللي ملهاش تسجيلات</label>
+    <button class="btn">استيراد</button>
+</form>

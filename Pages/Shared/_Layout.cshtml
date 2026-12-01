@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - فحص المركبات</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <nav class="nav no-print">
+        <b>🚚 فحص المركبات</b>
+        <a asp-page="/Index">الرئيسية</a>
+        <a asp-page="/Vehicles/Index">المركبات</a>
+        <a asp-page="/Departures/Create">تسجيل خروج</a>
+        <a asp-page="/Departures/Index">سجل الخروج</a>
+        <a asp-page="/Vehicles/Import">استيراد أرقام اللوحات</a>
+    </nav>
+    <main>@RenderBody()</main>
+</body>
+</html>

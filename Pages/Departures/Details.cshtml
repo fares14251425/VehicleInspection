@@ -1,0 +1,25 @@
+@page "{id:int}"
+@model DetailsModel
+@{ ViewData["Title"] = "إذن خروج"; }
+<h1>إذن خروج رقم @Model.D.Id</h1>
+<table class="detail">
+    <tr><th>النوع</th><td>@Labels.Kind(Model.D.Vehicle.Kind)</td></tr>
+    <tr><th>رقم المركبة</th><td>@Model.D.Vehicle.PlateNo</td></tr>
+    <tr><th>السواق</th><td>@Model.D.DriverName</td></tr>
+    <tr><th>تاريخ ووقت الخروج</th><td>@Model.D.DepartedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
+    <tr><th>حالة المركبة</th><td>@Labels.Cond(Model.D.Condition)</td></tr>
+    <tr><th>تفاصيل الحالة</th><td>@Model.D.ConditionNotes</td></tr>
+    <tr><th>العداد</th><td>@Model.D.Odometer</td></tr>
+    <tr><th>الوقود</th><td>@Model.D.FuelLevel</td></tr>
+    <tr><th>المستلمات</th><td>@string.Join("، ", Model.D.Items.Select(i => i.ReceivableItem.Name))</td></tr>
+    <tr><th>مستلمات أخرى</th><td>@Model.D.OtherItems</td></tr>
+    <tr><th>الفاحص</th><td>@Model.D.InspectorName</td></tr>
+</table>
+<div class="sign">
+    <div>توقيع السواق: ____________________</div>
+    <div>توقيع الفاحص: ____________________</div>
+</div>
+<p class="no-print">
+    <button class="btn" onclick="window.print()">طباعة</button>
+    <a asp-page="Create">تسجيل خروج جديد</a>
+</p>

@@ -1,0 +1,26 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "سجل الخروج"; }
+<h1>سجل الخروج (@Model.Items.Count)</h1>
+<form method="get" class="filters">
+    <input name="Q" value="@Model.Q" placeholder="ابحث برقم المركبة أو اسم السواق" />
+    <button>بحث</button>
+    <a class="btn alt" asp-page="Index" asp-page-handler="Export">تصدير لـ Excel</a>
+</form>
+<table>
+    <thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الرقم</th><th>السواق</th><th>الحالة</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var d in Model.Items)
+    {
+        <tr>
+            <td>@d.Id</td>
+            <td>@d.DepartedAt.ToString("yyyy-MM-dd HH:mm")</td>
+            <td>@Labels.Kind(d.Vehicle.Kind)</td>
+            <td>@d.Vehicle.PlateNo</td>
+            <td>@d.DriverName</td>
+            <td>@Labels.Cond(d.Condition)</td>
+            <td><a asp-page="Details" asp-route-id="@d.Id">عرض / طباعة</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

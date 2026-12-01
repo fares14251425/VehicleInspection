@@ -1,0 +1,13 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "الرئيسية"; }
+<h1>لوحة المتابعة</h1>
+<div class="cards">
+    <div class="card"><span>السيارات</span><b>@Model.Cars</b><small>خرج منها @Model.CarsOut — متبقي @(Model.Cars - Model.CarsOut)</small></div>
+    <div class="card"><span>المقطورات</span><b>@Model.Trailers</b><small>خرج منها @Model.TrailersOut — متبقي @(Model.Trailers - Model.TrailersOut)</small></div>
+    <div class="card warn"><span>تسجيلات حالتها تحتاج صيانة أو متضررة</span><b>@Model.NeedAttention</b></div>
+</div>
+<p>
+    <a class="btn" asp-page="/Departures/Create">+ تسجيل خروج مركبة</a>
+    <a class="btn alt" asp-page="/Vehicles/Index">عرض المركبات</a>
+</p>

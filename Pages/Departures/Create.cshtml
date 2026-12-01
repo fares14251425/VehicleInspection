@@ -1,0 +1,51 @@
+@page
+@model CreateModel
+@{ ViewData["Title"] = "تسجيل خروج"; }
+<h1>تسجيل خروج مركبة</h1>
+<form method="post" class="form">
+    <div asp-validation-summary="All" class="error"></div>
+
+    <label>المركبة
+        <select name="Input.VehicleId">
+            <option value="">-- اختار --</option>
+            @foreach (var g in Model.Vehicles.GroupBy(v => v.Kind))
+            {
+                <optgroup label="@Labels.Kind(g.Key)">
+                    @foreach (var v in g)
+                    {
+                        <option value="@v.Id" selected="@(v.Id == Model.Input.VehicleId)">@v.PlateNo</option>
+                    }
+                </optgroup>
+            }
+        </select>
+    </label>
+
+    <label>اسم السواق <input asp-for="Input.DriverName" /></label>
+    <label>تاريخ ووقت الخروج <input type="datetime-local" asp-for="Input.DepartedAt" /></label>
+
+    <label>حالة المركبة
+        <select name="Input.Condition">
+            <option value="1" selected="@(Model.Input.Condition == Condition.Excellent)">ممتازة</option>
+            <option value="2" selected="@(Model.Input.Condition == Condition.Good)">جيدة</option>
+            <option value="3" selected="@(Model.Input.Condition == Condition.NeedsMaintenance)">تحتاج صيانة</option>
+            <option value="4" selected="@(Model.Input.Condition == Condition.Damaged)">متضررة</option>
+        </select>
+    </label>
+    <label>تفاصيل الحالة (خدوش، أعطال، ملاحظات) <textarea asp-for="Input.ConditionNotes" rows="3"></textarea></label>
+    <label>قراءة العداد (كم) <input type="number" asp-for="Input.Odometer" /></label>
+    <label>مستوى الوقود <input asp-for="Input.FuelLevel" placeholder="مثال: نص تانك" /></label>
+
+    <fieldset>
+        <legend>اللي استلمه السواق</legend>
+        @foreach (var it in Model.Items)
+        {
+            <label class="check">
+                <input type="checkbox" name="Input.ItemIds" value="@it.Id" checked="@Model.Input.ItemIds.Contains(it.Id)" /> @it.Name
+            </label>
+        }
+    </fieldset>
+    <label>مستلمات أخرى <textarea asp-for="Input.OtherItems" rows="2"></textarea></label>
+
+    <label>اسم الفاحص <input asp-for="Input.InspectorName" /></label>
+    <button class="btn">حفظ وطباعة</button>
+</form>

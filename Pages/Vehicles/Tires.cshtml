@@ -1,0 +1,93 @@
+@page "{id:int}"
+@model TiresModel
+@{
+    ViewData["Title"] = "كاوتش المركبة";
+    var isCar = Model.V.Kind == VehicleKind.Car;
+    ViewData["ActiveNav"] = isCar ? "cars" : "trailers";
+    var groups = Model.Positions.GroupBy(p => p.Axle ?? "—");
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">كاوتش @Model.V.PlateNo</h1>
+        <p class="page-sub">
+            @Labels.Kind(Model.V.Kind)
+            @if (!string.IsNullOrWhiteSpace(Model.V.Code))
+            {
+                <span> · كود @Model.V.Code</span>
+            }
+            · عدّل رقم السريل (الكود) لأي إطار وهيتحفظ ويتطبع في النموذج.
+        </p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page="Details" asp-route-id="@Model.V.Id">
+            <partial name="_Icon" model="@("arrow")" />
+            رجوع للمركبة
+        </a>
+        <a class="btn teal" asp-page="/Print/Inspection" asp-route-carId="@(isCar ? Model.V.Id : null)" asp-route-trailerId="@(!isCar ? Model.V.Id : null)">
+            <partial name="_Icon" model="@("print")" />
+            طباعة النموذج
+        </a>
+    </div>
+</div>
+
+<form method="post" class="form-card reveal" style="max-width:1100px;">
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num"><partial name="_Icon" model="@("tire")" /></span>
+            <div>
+                <h2>أرقام سريل الكاوتش</h2>
+                <p>اكتب رقم السريل كما هو مكتوب على الإطار. اتركه فاضي لو الإطار مش موجود.</p>
+            </div>
+        </div>
+
+        <div class="table-wrap" style="border:1px solid var(--line);border-radius:14px;overflow:hidden;">
+            <table class="tire-edit-table">
+                <thead>
+                    <tr>
+                        <th>الموقع</th>
+                        <th>رقم السريل / الكود</th>
+                        <th>الماركة</th>
+                        @if (!isCar)
+                        {
+                            <th>المقاس</th>
+                        }
+                        <th>آخر تحديث</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Positions.Count; i++)
+                {
+                    var p = Model.Positions[i];
+                    var tire = Model.V.Tires.FirstOrDefault(t => t.Position == p.Code);
+                    <tr>
+                        <td>
+                            <input type="hidden" name="Tires[@i].Position" value="@p.Code" />
+                            <span class="tire-pos">@p.Code</span>
+                            <small class="tire-pos-label">@p.Label</small>
+                        </td>
+                        <td><input name="Tires[@i].SerialNo" value="@tire?.SerialNo" placeholder="مثال: YLM05151" dir="ltr" /></td>
+                        <td><input name="Tires[@i].Brand" value="@tire?.Brand" placeholder="BRIDGE STONE" dir="ltr" /></td>
+                        @if (!isCar)
+                        {
+                            <td><input name="Tires[@i].Size" value="@tire?.Size" placeholder="80" dir="ltr" /></td>
+                        }
+                        <td class="muted" style="white-space:nowrap;">@(tire?.UpdatedAt?.ToString("dd/MM/yyyy") ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn teal" type="submit">
+            <partial name="_Icon" model="@("check")" />
+            حفظ أرقام الكاوتش
+        </button>
+        <span class="spacer"></span>
+        <span class="muted" style="font-size:.8rem;">
+            <partial name="_Icon" model="@("shield")" />
+            أرقام السريل دي هي اللي تظهر في نموذج الفحص عند الطباعة.
+        </span>
+    </div>
+</form>

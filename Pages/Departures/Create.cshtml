@@ -1,51 +1,165 @@
 @page
 @model CreateModel
-@{ ViewData["Title"] = "تسجيل خروج"; }
-<h1>تسجيل خروج مركبة</h1>
-<form method="post" class="form">
+@{
+    ViewData["Title"] = "تسليم مركبة";
+    ViewData["ActiveNav"] = "create";
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">تسليم مركبة للسواق</h1>
+        <p class="page-sub">سجّل بيانات التسليم والمستلمات واربط العربية بالمقطورة لو محمّلة.</p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page="Index">
+            <partial name="_Icon" model="@("clock")" />
+            سجل التسليم والاستلام
+        </a>
+    </div>
+</div>
+
+<form method="post" class="form-card reveal">
     <div asp-validation-summary="All" class="error"></div>
 
-    <label>المركبة
-        <select name="Input.VehicleId">
-            <option value="">-- اختار --</option>
-            @foreach (var g in Model.Vehicles.GroupBy(v => v.Kind))
-            {
-                <optgroup label="@Labels.Kind(g.Key)">
-                    @foreach (var v in g)
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num">1</span>
+            <div>
+                <h2>المركبة والمقطورة</h2>
+                <p>اختار المركبة اللي هتتسلم، ولو عربية محمّلة على مقطورة اختارها كمان.</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label class="field">
+                <span>المركبة</span>
+                <select name="Input.VehicleId">
+                    <option value="">— اختار المركبة —</option>
+                    @foreach (var g in Model.Vehicles.GroupBy(v => v.Kind))
                     {
-                        <option value="@v.Id" selected="@(v.Id == Model.Input.VehicleId)">@v.PlateNo</option>
+                        <optgroup label="@Labels.Kind(g.Key)">
+                            @foreach (var v in g)
+                            {
+                                <option value="@v.Id" data-kind="@((int)v.Kind)" selected="@(v.Id == Model.Input.VehicleId)">@v.PlateNo</option>
+                            }
+                        </optgroup>
                     }
-                </optgroup>
-            }
-        </select>
-    </label>
-
-    <label>اسم السواق <input asp-for="Input.DriverName" /></label>
-    <label>تاريخ ووقت الخروج <input type="datetime-local" asp-for="Input.DepartedAt" /></label>
-
-    <label>حالة المركبة
-        <select name="Input.Condition">
-            <option value="1" selected="@(Model.Input.Condition == Condition.Excellent)">ممتازة</option>
-            <option value="2" selected="@(Model.Input.Condition == Condition.Good)">جيدة</option>
-            <option value="3" selected="@(Model.Input.Condition == Condition.NeedsMaintenance)">تحتاج صيانة</option>
-            <option value="4" selected="@(Model.Input.Condition == Condition.Damaged)">متضررة</option>
-        </select>
-    </label>
-    <label>تفاصيل الحالة (خدوش، أعطال، ملاحظات) <textarea asp-for="Input.ConditionNotes" rows="3"></textarea></label>
-    <label>قراءة العداد (كم) <input type="number" asp-for="Input.Odometer" /></label>
-    <label>مستوى الوقود <input asp-for="Input.FuelLevel" placeholder="مثال: نص تانك" /></label>
-
-    <fieldset>
-        <legend>اللي استلمه السواق</legend>
-        @foreach (var it in Model.Items)
-        {
-            <label class="check">
-                <input type="checkbox" name="Input.ItemIds" value="@it.Id" checked="@Model.Input.ItemIds.Contains(it.Id)" /> @it.Name
+                </select>
             </label>
-        }
-    </fieldset>
-    <label>مستلمات أخرى <textarea asp-for="Input.OtherItems" rows="2"></textarea></label>
 
-    <label>اسم الفاحص <input asp-for="Input.InspectorName" /></label>
-    <button class="btn">حفظ وطباعة</button>
+            <label class="field" id="trailerBox" style="display:none;">
+                <span>المقطورة <em class="hint">(اختياري - للسيارات فقط)</em></span>
+                <select name="Input.TrailerId" id="trailerSelect">
+                    <option value="">— بدون مقطورة —</option>
+                    @foreach (var t in Model.Vehicles.Where(v => v.Kind == VehicleKind.Trailer))
+                    {
+                        <option value="@t.Id" selected="@(t.Id == Model.Input.TrailerId)">@t.PlateNo</option>
+                    }
+                </select>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num">2</span>
+            <div>
+                <h2>بيانات التسليم</h2>
+                <p>السواق والوقت وحالة المركبة وقت التسليم.</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label class="field">
+                <span>اسم السواق</span>
+                <input asp-for="Input.DriverName" placeholder="اسم السواق بالكامل" />
+            </label>
+            <label class="field">
+                <span>تاريخ ووقت التسليم</span>
+                <input type="datetime-local" asp-for="Input.DepartedAt" />
+            </label>
+            <label class="field">
+                <span>حالة المركبة</span>
+                <select name="Input.Condition">
+                    <option value="1" selected="@(Model.Input.Condition == Condition.Excellent)">ممتازة</option>
+                    <option value="2" selected="@(Model.Input.Condition == Condition.Good)">جيدة</option>
+                    <option value="3" selected="@(Model.Input.Condition == Condition.NeedsMaintenance)">تحتاج صيانة</option>
+                    <option value="4" selected="@(Model.Input.Condition == Condition.Damaged)">متضررة</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>قراءة العداد <em class="hint">(كم)</em></span>
+                <input type="number" asp-for="Input.Odometer" placeholder="مثال: 125000" />
+            </label>
+            <label class="field">
+                <span>مستوى الوقود</span>
+                <input asp-for="Input.FuelLevel" placeholder="مثال: نص تانك" />
+            </label>
+            <label class="field span-2">
+                <span>تفاصيل الحالة</span>
+                <textarea asp-for="Input.ConditionNotes" rows="3" placeholder="خدوش، أعطال، ملاحظات..."></textarea>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num">3</span>
+            <div>
+                <h2>المستلمات</h2>
+                <p>اختار كل حاجة السواق استلمها مع المركبة.</p>
+            </div>
+        </div>
+        <div class="check-grid">
+            @foreach (var it in Model.Items)
+            {
+                <label class="check-card">
+                    <input type="checkbox" name="Input.ItemIds" value="@it.Id" checked="@Model.Input.ItemIds.Contains(it.Id)" />
+                    <span>@it.Name</span>
+                </label>
+            }
+        </div>
+        <label class="field mt-24">
+            <span>مستلمات أخرى</span>
+            <textarea asp-for="Input.OtherItems" rows="2" placeholder="أي حاجة إضافية استلمها السواق..."></textarea>
+        </label>
+    </div>
+
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num">4</span>
+            <div>
+                <h2>الفحص</h2>
+                <p>اسم الفاحص المسؤول عن تسجيل التسليم.</p>
+            </div>
+        </div>
+        <label class="field">
+            <span>اسم الفاحص</span>
+            <input asp-for="Input.InspectorName" placeholder="اسم الفاحص" />
+        </label>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn teal">
+            <partial name="_Icon" model="@("check")" />
+            حفظ وطباعة الإذن
+        </button>
+        <a class="btn ghost" asp-page="Index">إلغاء</a>
+    </div>
 </form>
+
+<script>
+    (function () {
+        const vehicle = document.querySelector('[name="Input.VehicleId"]');
+        const box = document.getElementById('trailerBox');
+        const trailer = document.getElementById('trailerSelect');
+        if (!vehicle || !box) return;
+
+        function sync() {
+            const opt = vehicle.options[vehicle.selectedIndex];
+            const isCar = !!opt && opt.dataset.kind === '1';
+            box.style.display = isCar ? '' : 'none';
+            if (!isCar && trailer) trailer.value = '';
+        }
+
+        vehicle.addEventListener('change', sync);
+        sync();
+    })();
+</script>

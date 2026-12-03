@@ -15,13 +15,30 @@ public class IndexModel : PageModel
 
     public async Task OnGetAsync()
     {
-        var q = _db.Departures.Include(d => d.Vehicle).AsQueryable();
+        var q = _db.Departures.Include(d => d.Vehicle).Include(d => d.Trailer).AsQueryable();
         if (!string.IsNullOrWhiteSpace(Q))
         {
             var term = Q.Trim();
             q = q.Where(d => d.Vehicle.PlateNo.Contains(term) || d.DriverName.Contains(term));
         }
         Items = await q.OrderByDescending(d => d.DepartedAt).ToListAsync();
+    }
+
+    public async Task<IActionResult> OnPostDeleteAsync(int id)
+    {
+        var d = await _db.Departures
+            .Include(x => x.Items)
+            .FirstOrDefaultAsync(x => x.Id == id);
+
+        if (d != null)
+        {
+            _db.DepartureItems.RemoveRange(d.Items);
+            _db.Departures.Remove(d);
+            await _db.SaveChangesAsync();
+            TempData["Message"] = "تم حذف عملية التسليم بنجاح.";
+        }
+
+        return RedirectToPage("Index");
     }
 
     public async Task<IActionResult> OnGetExportAsync()

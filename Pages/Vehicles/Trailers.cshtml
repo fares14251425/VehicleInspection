@@ -1,0 +1,60 @@
+@page
+@model TrailersModel
+@{
+    ViewData["Title"] = "المقطورات";
+    ViewData["ActiveNav"] = "trailers";
+    var outCount = Model.Items.Count(v => v.Departures.Count > 0);
+    var needAttention = Model.Items.Count(v =>
+        v.Departures.OrderByDescending(d => d.DepartedAt).Select(d => d.Condition).FirstOrDefault()
+            is Condition.NeedsMaintenance or Condition.Damaged);
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">المقطورات <span class="count-pill">@Model.Items.Count</span></h1>
+        <p class="page-sub">كل المقطورات وحالة آخر تسليم، مع العربيات المرتبطة بكل مقطورة.</p>
+    </div>
+    <div class="actions">
+        <a class="btn teal" asp-page="Edit" asp-route-kind="@Model.KindValue">
+            <partial name="_Icon" model="@("plus")" />
+            إضافة مقطورة
+        </a>
+    </div>
+</div>
+
+<div class="quick-stats">
+    <div class="quick-stat reveal">
+        <span class="qs-icon orange"><partial name="_Icon" model="@("truck")" /></span>
+        <div class="qs-body">
+            <b>@Model.Items.Count</b>
+            <small>إجمالي المقطورات</small>
+        </div>
+    </div>
+    <div class="quick-stat reveal">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("check")" /></span>
+        <div class="qs-body">
+            <b>@outCount</b>
+            <small>مقطورات اتسلمت قبل كده</small>
+        </div>
+    </div>
+    <div class="quick-stat reveal">
+        <span class="qs-icon red"><partial name="_Icon" model="@("warning")" /></span>
+        <div class="qs-body">
+            <b>@needAttention</b>
+            <small>تحتاج متابعة</small>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="filters reveal">
+    <div class="search-box">
+        <partial name="_Icon" model="@("search")" />
+        <input name="Q" value="@Model.Q" placeholder="ابحث باللوحة أو الكود (CH15)..." autocomplete="off" />
+    </div>
+    <button class="btn">بحث</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q))
+    {
+        <a class="btn ghost" asp-page="Trailers">مسح البحث</a>
+    }
+</form>
+
+<partial name="_VehicleTable" model="Model.Items" />

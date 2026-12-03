@@ -1,25 +1,131 @@
 @page "{id:int}"
 @model DetailsModel
-@{ ViewData["Title"] = "إذن خروج"; }
-<h1>إذن خروج رقم @Model.D.Id</h1>
-<table class="detail">
-    <tr><th>النوع</th><td>@Labels.Kind(Model.D.Vehicle.Kind)</td></tr>
-    <tr><th>رقم المركبة</th><td>@Model.D.Vehicle.PlateNo</td></tr>
-    <tr><th>السواق</th><td>@Model.D.DriverName</td></tr>
-    <tr><th>تاريخ ووقت الخروج</th><td>@Model.D.DepartedAt.ToString("yyyy-MM-dd HH:mm")</td></tr>
-    <tr><th>حالة المركبة</th><td>@Labels.Cond(Model.D.Condition)</td></tr>
-    <tr><th>تفاصيل الحالة</th><td>@Model.D.ConditionNotes</td></tr>
-    <tr><th>العداد</th><td>@Model.D.Odometer</td></tr>
-    <tr><th>الوقود</th><td>@Model.D.FuelLevel</td></tr>
-    <tr><th>المستلمات</th><td>@string.Join("، ", Model.D.Items.Select(i => i.ReceivableItem.Name))</td></tr>
-    <tr><th>مستلمات أخرى</th><td>@Model.D.OtherItems</td></tr>
-    <tr><th>الفاحص</th><td>@Model.D.InspectorName</td></tr>
-</table>
-<div class="sign">
-    <div>توقيع السواق: ____________________</div>
-    <div>توقيع الفاحص: ____________________</div>
+@{
+    ViewData["Title"] = "إذن تسليم واستلام";
+    ViewData["ActiveNav"] = "departures";
+    var hasItems = Model.D.Items.Count > 0;
+}
+<div class="page-head no-print reveal">
+    <div>
+        <h1 class="page-title">إذن تسليم رقم #@Model.D.Id</h1>
+        <p class="page-sub">@Labels.Kind(Model.D.Vehicle.Kind) — @Model.D.Vehicle.PlateNo</p>
+    </div>
+    <div class="actions">
+        <button class="btn teal" type="button" onclick="window.print()">
+            <partial name="_Icon" model="@("print")" />
+            طباعة
+        </button>
+        <a class="btn ghost" asp-page="Create">
+            <partial name="_Icon" model="@("plus")" />
+            تسليم جديد
+        </a>
+        <a class="btn ghost" asp-page="Index">
+            <partial name="_Icon" model="@("arrow")" />
+            السجل
+        </a>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@Model.D.Id" class="inline-form"
+              data-confirm="هل تريد حذف عملية التسليم #@Model.D.Id؟">
+            <button class="btn danger" type="submit">
+                <partial name="_Icon" model="@("trash")" />
+                حذف
+            </button>
+        </form>
+    </div>
 </div>
-<p class="no-print">
-    <button class="btn" onclick="window.print()">طباعة</button>
-    <a asp-page="Create">تسجيل خروج جديد</a>
-</p>
+
+<div class="permit reveal">
+    <div class="permit-head">
+        <div class="permit-brand">
+            <span class="brand-mark"><partial name="_Icon" model="@("truck")" /></span>
+            <div>
+                <b>فحص المركبات</b>
+                <small>VEHICLE PERMIT</small>
+            </div>
+        </div>
+        <div class="permit-number">
+            <span>رقم الإذن</span>
+            <b>#@Model.D.Id</b>
+        </div>
+    </div>
+
+    <div class="permit-body">
+        <div class="permit-grid">
+            <div class="permit-cell">
+                <span>النوع</span>
+                <b>@Labels.Kind(Model.D.Vehicle.Kind)</b>
+            </div>
+            <div class="permit-cell">
+                <span>رقم المركبة</span>
+                <b>@Model.D.Vehicle.PlateNo</b>
+            </div>
+            <div class="permit-cell">
+                <span>المقطورة</span>
+                <b>@(Model.D.Trailer?.PlateNo ?? "بدون مقطورة")</b>
+            </div>
+            <div class="permit-cell">
+                <span>السواق</span>
+                <b>@Model.D.DriverName</b>
+            </div>
+            <div class="permit-cell">
+                <span>تاريخ ووقت التسليم</span>
+                <b>@Model.D.DepartedAt.ToString("yyyy-MM-dd HH:mm")</b>
+            </div>
+            <div class="permit-cell">
+                <span>حالة المركبة</span>
+                <b><span class="badge badge-@Labels.CondClass(Model.D.Condition)">@Labels.Cond(Model.D.Condition)</span></b>
+            </div>
+            <div class="permit-cell">
+                <span>العداد</span>
+                <b>@(Model.D.Odometer?.ToString() ?? "—")</b>
+            </div>
+            <div class="permit-cell">
+                <span>الوقود</span>
+                <b>@(string.IsNullOrWhiteSpace(Model.D.FuelLevel) ? "—" : Model.D.FuelLevel)</b>
+            </div>
+            <div class="permit-cell">
+                <span>الفاحص</span>
+                <b>@Model.D.InspectorName</b>
+            </div>
+            <div class="permit-cell">
+                <span>عدد المستلمات</span>
+                <b>@Model.D.Items.Count</b>
+            </div>
+            <div class="permit-cell wide">
+                <span>تفاصيل الحالة</span>
+                <b>@(string.IsNullOrWhiteSpace(Model.D.ConditionNotes) ? "لا توجد ملاحظات" : Model.D.ConditionNotes)</b>
+            </div>
+        </div>
+
+        <h3 class="permit-subhead">
+            <partial name="_Icon" model="@("box")" />
+            اللي استلمه السواق
+        </h3>
+        @if (hasItems)
+        {
+            <div class="chips">
+                @foreach (var item in Model.D.Items)
+                {
+                    <span class="chip">@item.ReceivableItem.Name</span>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="muted">لا توجد مستلمات مسجلة.</p>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Model.D.OtherItems))
+        {
+            <h3 class="permit-subhead mt-24">
+                <partial name="_Icon" model="@("edit")" />
+                مستلمات أخرى
+            </h3>
+            <p>@Model.D.OtherItems</p>
+        }
+
+        <div class="permit-sign">
+            <div class="sign-line">توقيع السواق</div>
+            <div class="sign-line">توقيع الفاحص</div>
+        </div>
+    </div>
+</div>

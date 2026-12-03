@@ -1,0 +1,76 @@
+@page
+@model BackupModel
+@{ ViewData["Title"] = "نسخة احتياطية"; }
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">نسخة احتياطية</h1>
+        <p class="page-sub">نزّل نسخة كاملة من قاعدة البيانات، أو انقل البرنامج كله لجهاز تاني.</p>
+    </div>
+</div>
+
+<div class="grid-2">
+    <div class="panel reveal">
+        <span class="panel-icon"><partial name="_Icon" model="@("database")" /></span>
+        <h2>تنزيل نسخة من البيانات</h2>
+        <p>هتنزل نسخة كاملة من قاعدة البيانات فيها كل المركبات وعمليات التسليم والاستلام.</p>
+
+        <div class="info-grid" style="margin-bottom:18px;">
+            <div class="info-item">
+                <span class="info-label"><partial name="_Icon" model="@("database")" /> اسم الملف</span>
+                <span class="info-value"><code>@(Model.DbFileName ?? "inspection.db")</code></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><partial name="_Icon" model="@("box")" /> الحجم</span>
+                <span class="info-value">@(Model.DbFileName != null ? Math.Round(Model.DbSize / 1024.0, 1) + " كيلوبايت" : "—")</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label"><partial name="_Icon" model="@("clock")" /> آخر تعديل</span>
+                <span class="info-value">@(Model.DbModified?.ToString("yyyy-MM-dd HH:mm") ?? "—")</span>
+            </div>
+        </div>
+
+        <a class="btn teal" asp-page-handler="Download">
+            <partial name="_Icon" model="@("download")" />
+            تنزيل inspection.db
+        </a>
+    </div>
+
+    <div class="panel reveal">
+        <span class="panel-icon"><partial name="_Icon" model="@("truck")" /></span>
+        <h2>نقل البرنامج لجهاز تاني</h2>
+        <p>قاعدة البيانات بتتنقل مع فولدر البرنامج، فمش محتاج تصدّر بيانات لوحدها.</p>
+        <ol class="steps">
+            <li>اقفل البرنامج خالص الأول.</li>
+            <li>انسخ فولدر <code>publish</code> كله على فلاشة.</li>
+            <li>على الجهاز التاني شغّل <code>VehicleInspection.exe</code> من نفس الفولدر.</li>
+        </ol>
+        <p class="muted">
+            فولدر <code>publish</code> مستقل ومش محتاج تسطّب .NET على الجهاز التاني.
+            ولو بتشغّل نسخة المشروع، استخدم <code>dotnet run</code>.
+        </p>
+    </div>
+</div>
+
+<div class="panel reveal">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">معلومات مهمة</h2>
+            <p class="panel-sub">اقرأ النقط دي قبل نقل البيانات</p>
+        </div>
+        <span class="panel-chip">نسخة آمنة</span>
+    </div>
+    <div class="info-grid">
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("check")" /> ملف واحد</span>
+            <span class="info-value">SQLite ملف واحد بدون ملفات إضافية</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("shield")" /> محلي بالكامل</span>
+            <span class="info-value">مفيش بيانات بتطلع على الإنترنت</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("warning")" /> قبل النسخ</span>
+            <span class="info-value">اقفل البرنامج عشان تضمن نسخة مكتملة</span>
+        </div>
+    </div>
+</div>

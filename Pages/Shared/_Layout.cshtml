@@ -1,20 +1,142 @@
+@{
+    var currentPage = ViewContext.RouteData.Values["page"] as string ?? "";
+    var activeNav = ViewData["ActiveNav"] as string;
+    string NavClass(string key, params string[] pages) =>
+        activeNav != null
+            ? (activeNav == key ? "nav-item active" : "nav-item")
+            : (pages.Any(p => string.Equals(currentPage, p, StringComparison.OrdinalIgnoreCase)) ? "nav-item active" : "nav-item");
+}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="description" content="نظام فحص وتسليم واستلام المركبات والمقطورات" />
     <title>@ViewData["Title"] - فحص المركبات</title>
-    <link rel="stylesheet" href="~/css/site.css" />
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <nav class="nav no-print">
-        <b>🚚 فحص المركبات</b>
-        <a asp-page="/Index">الرئيسية</a>
-        <a asp-page="/Vehicles/Index">المركبات</a>
-        <a asp-page="/Departures/Create">تسجيل خروج</a>
-        <a asp-page="/Departures/Index">سجل الخروج</a>
-        <a asp-page="/Vehicles/Import">استيراد أرقام اللوحات</a>
-    </nav>
-    <main>@RenderBody()</main>
+    <div class="app-shell">
+        <aside class="sidebar no-print" id="sidebar">
+            <div class="sidebar-head">
+                <a class="brand" asp-page="/Index">
+                    <span class="brand-mark"><partial name="_Icon" model="@("truck")" /></span>
+                    <span class="brand-text">
+                        فحص المركبات
+                        <small>Fleet Control</small>
+                    </span>
+                </a>
+                <button class="sidebar-close" id="sidebarClose" type="button" aria-label="إغلاق القائمة">
+                    <partial name="_Icon" model="@("close")" />
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-section">العمليات</span>
+                <a class="@NavClass("home", "/Index")" asp-page="/Index">
+                    <span class="nav-icon"><partial name="_Icon" model="@("home")" /></span>
+                    <span>الرئيسية</span>
+                </a>
+                <a class="@NavClass("create", "/Departures/Create")" asp-page="/Departures/Create">
+                    <span class="nav-icon"><partial name="_Icon" model="@("plus")" /></span>
+                    <span>تسليم جديد</span>
+                </a>
+                <a class="@NavClass("departures", "/Departures/Index", "/Departures/Details")" asp-page="/Departures/Index">
+                    <span class="nav-icon"><partial name="_Icon" model="@("clock")" /></span>
+                    <span>سجل التسليم والاستلام</span>
+                </a>
+
+                <span class="nav-section">الأسطول</span>
+                <a class="@NavClass("cars", "/Vehicles/Cars", "/Vehicles/Details")" asp-page="/Vehicles/Cars">
+                    <span class="nav-icon"><partial name="_Icon" model="@("car")" /></span>
+                    <span>السيارات</span>
+                </a>
+                <a class="@NavClass("trailers", "/Vehicles/Trailers")" asp-page="/Vehicles/Trailers">
+                    <span class="nav-icon"><partial name="_Icon" model="@("truck")" /></span>
+                    <span>المقطورات</span>
+                </a>
+                <a class="@NavClass("print", "/Print/Inspection")" asp-page="/Print/Inspection">
+                    <span class="nav-icon"><partial name="_Icon" model="@("print")" /></span>
+                    <span>نموذج الفحص</span>
+                </a>
+                <a class="@NavClass("import", "/Vehicles/Import")" asp-page="/Vehicles/Import">
+                    <span class="nav-icon"><partial name="_Icon" model="@("upload")" /></span>
+                    <span>استيراد اللوحات</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-foot">
+                <div class="backup-card">
+                    <span class="backup-icon"><partial name="_Icon" model="@("database")" /></span>
+                    <b>احفظ بياناتك</b>
+                    <p>نزّل نسخة كاملة من قاعدة البيانات في أي وقت.</p>
+                    <a class="btn teal sm" asp-page="/Backup">
+                        <partial name="_Icon" model="@("download")" />
+                        نسخة احتياطية
+                    </a>
+                </div>
+                <div class="sidebar-version">الإصدار 1.0 · يعمل محليًا</div>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="topbar no-print">
+                <button class="menu-btn" id="menuToggle" type="button" aria-label="فتح القائمة">
+                    <partial name="_Icon" model="@("menu")" />
+                </button>
+                <div class="topbar-title">
+                    <span class="topbar-eyebrow">فحص المركبات</span>
+                    <b>@ViewData["Title"]</b>
+                </div>
+                <div class="topbar-actions">
+                    <span class="topbar-date">
+                        <partial name="_Icon" model="@("calendar")" />
+                        @DateTime.Now.ToString("dddd d MMMM yyyy", new System.Globalization.CultureInfo("ar-EG"))
+                    </span>
+                    <a class="btn ghost sm topbar-backup" asp-page="/Backup">
+                        <partial name="_Icon" model="@("database")" />
+                        <span>نسخة احتياطية</span>
+                    </a>
+                </div>
+            </header>
+
+            <main class="page">
+                @if (TempData["Message"] is string successMessage)
+                {
+                    <div class="ok reveal">@successMessage</div>
+                }
+                @if (TempData["Error"] is string errorMessage)
+                {
+                    <div class="error reveal">@errorMessage</div>
+                }
+                @RenderBody()
+            </main>
+
+            <footer class="footer no-print">
+                نظام فحص وتسليم واستلام المركبات — البيانات محفوظة محليًا في <code>inspection.db</code>
+            </footer>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <dialog class="confirm-dialog" id="confirmDialog" aria-labelledby="confirmTitle">
+        <form method="dialog" class="confirm-box">
+            <span class="confirm-icon"><partial name="_Icon" model="@("trash")" /></span>
+            <h3 id="confirmTitle">تأكيد الحذف</h3>
+            <p id="confirmText">هل أنت متأكد من الحذف؟</p>
+            <div class="confirm-actions">
+                <button class="btn ghost" value="cancel">إلغاء</button>
+                <button class="btn danger" value="confirm">نعم، احذف</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

@@ -1,18 +1,94 @@
 @page "{id:int?}"
 @model EditModel
-@{ ViewData["Title"] = Model.Vehicle.Id == 0 ? "إضافة مركبة" : "تعديل مركبة"; }
-<h1>@ViewData["Title"]</h1>
-<form method="post" class="form">
+@{
+    ViewData["Title"] = Model.Vehicle.Id == 0
+        ? (Model.Vehicle.Kind == VehicleKind.Car ? "إضافة سيارة" : "إضافة مقطورة")
+        : "تعديل مركبة";
+    var isCar = Model.Vehicle.Kind == VehicleKind.Car;
+    ViewData["ActiveNav"] = isCar ? "cars" : "trailers";
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">@ViewData["Title"]</h1>
+        <p class="page-sub">@(Model.Vehicle.Id == 0 ? "أضف مركبة جديدة للأسطول." : "عدّل بيانات المركبة الأساسية.")</p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page="@(isCar ? "Cars" : "Trailers")">
+            <partial name="_Icon" model="@("arrow")" />
+            رجوع للقائمة
+        </a>
+    </div>
+</div>
+
+<form method="post" class="form-card reveal">
     <div asp-validation-summary="All" class="error"></div>
     <input type="hidden" asp-for="Vehicle.Id" />
-    <label>النوع
-        <select name="Vehicle.Kind">
-            <option value="1" selected="@(Model.Vehicle.Kind == VehicleKind.Car)">سيارة</option>
-            <option value="2" selected="@(Model.Vehicle.Kind == VehicleKind.Trailer)">مقطورة</option>
-        </select>
-    </label>
-    <label>رقم اللوحة / الكود <input asp-for="Vehicle.PlateNo" /></label>
-    <label>ملاحظات <textarea asp-for="Vehicle.Notes" rows="3"></textarea></label>
-    <button class="btn">حفظ</button>
-    <a asp-page="Index">رجوع</a>
+
+    <div class="form-section">
+        <div class="section-head">
+            <span class="section-num">1</span>
+            <div>
+                <h2>بيانات المركبة</h2>
+                <p>النوع ورقم اللوحة أو الكود المستخدم في المتابعة.</p>
+            </div>
+        </div>
+        <div class="form-grid">
+            <label class="field">
+                <span>النوع</span>
+                <select name="Vehicle.Kind">
+                    <option value="1" selected="@(Model.Vehicle.Kind == VehicleKind.Car)">سيارة</option>
+                    <option value="2" selected="@(Model.Vehicle.Kind == VehicleKind.Trailer)">مقطورة</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>رقم اللوحة / الكود</span>
+                <input asp-for="Vehicle.PlateNo" placeholder="اكتب رقم اللوحة" />
+            </label>
+            <label class="field">
+                <span>كود المركبة</span>
+                <input asp-for="Vehicle.Code" placeholder="TR14 أو CH15" />
+            </label>
+            <label class="field">
+                <span>الموديل</span>
+                <input asp-for="Vehicle.Model" placeholder="MB3 / MB4" />
+            </label>
+            <label class="field">
+                <span>الماركة</span>
+                <input asp-for="Vehicle.Brand" placeholder="اباظة / بريما..." />
+            </label>
+            <label class="field">
+                <span>اللون</span>
+                <input asp-for="Vehicle.Color" placeholder="ابيض / احمر..." />
+            </label>
+            @if (!isCar)
+            {
+                <label class="field">
+                    <span>عدد المحاور</span>
+                    <select asp-for="Vehicle.AxleCount">
+                        <option value="2">2 محور</option>
+                        <option value="3">3 محاور</option>
+                    </select>
+                </label>
+                <label class="field">
+                    <span>عدد الاستبنات</span>
+                    <select asp-for="Vehicle.SpareCount">
+                        <option value="1">استبن واحد</option>
+                        <option value="2">استبنين</option>
+                    </select>
+                </label>
+            }
+            <label class="field span-2">
+                <span>ملاحظات</span>
+                <textarea asp-for="Vehicle.Notes" rows="3" placeholder="ملاحظات إضافية عن المركبة..."></textarea>
+            </label>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn teal">
+            <partial name="_Icon" model="@("check")" />
+            حفظ البيانات
+        </button>
+        <a class="btn ghost" asp-page="@(isCar ? "Cars" : "Trailers")">إلغاء</a>
+    </div>
 </form>

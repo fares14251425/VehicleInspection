@@ -1,0 +1,95 @@
+@model List<Vehicle>
+@if (Model.Count == 0)
+{
+    <div class="empty">
+        <partial name="_Icon" model="@("search")" />
+        <b>مفيش مركبات مطابقة</b>
+        <p>جرّب رقم لوحة مختلف أو امسح البحث.</p>
+    </div>
+}
+else
+{
+    <div class="table-card reveal">
+        <div class="table-card-head">
+            <div>
+                <b>قائمة المركبات</b>
+                <div><small>اضغط على رقم اللوحة لعرض التفاصيل وسجل التسليم</small></div>
+            </div>
+            <span class="panel-chip">@Model.Count مركبة</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>المركبة</th>
+                        <th>مرات التسليم</th>
+                        <th>آخر حالة</th>
+                        <th>آخر تسليم</th>
+                        <th class="th-actions">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var v in Model)
+                {
+                    var last = v.Departures.OrderByDescending(d => d.DepartedAt).FirstOrDefault();
+                    <tr>
+                        <td>
+                            <a class="plate" asp-page="Details" asp-route-id="@v.Id">
+                                <partial name="_Icon" model="@(v.Kind == VehicleKind.Car ? "car" : "truck")" />
+                                @v.PlateNo
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(v.Code))
+                            {
+                                <span class="vehicle-code" dir="ltr">@v.Code</span>
+                            }
+                        </td>
+                        <td><b>@v.Departures.Count</b></td>
+                        <td>
+                            @if (last == null)
+                            {
+                                <span class="muted">مااتسلمتش بعد</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-@Labels.CondClass(last.Condition)">@Labels.Cond(last.Condition)</span>
+                            }
+                        </td>
+                        <td>
+                            @if (last == null)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <span class="date-cell">
+                                    <b>@last.DepartedAt.ToString("dd/MM/yyyy")</b>
+                                    <small>@last.DepartedAt.ToString("HH:mm")</small>
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="icon-btn" asp-page="Details" asp-route-id="@v.Id" title="عرض التفاصيل">
+                                    <partial name="_Icon" model="@("eye")" />
+                                </a>
+                                <a class="icon-btn" asp-page="Edit" asp-route-id="@v.Id" title="تعديل">
+                                    <partial name="_Icon" model="@("edit")" />
+                                </a>
+                                <a class="icon-btn" asp-page="/Departures/Create" asp-route-vehicleId="@v.Id" title="تسليم">
+                                    <partial name="_Icon" model="@("plus")" />
+                                </a>
+                                <form method="post" asp-page="/Vehicles/Details" asp-page-handler="Delete" asp-route-id="@v.Id"
+                                      class="inline-form" data-confirm="هل تريد حذف «@v.PlateNo» نهائيًا؟ لو عليها سجلات تسليم لازم تمسحها الأول.">
+                                    <button class="icon-btn danger" type="submit" title="حذف">
+                                        <partial name="_Icon" model="@("trash")" />
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

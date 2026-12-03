@@ -1,0 +1,376 @@
+@page
+@model Print.InspectionModel
+@{
+    var car = Model.Car;
+    var trailer = Model.Trailer;
+    var carCode = !string.IsNullOrWhiteSpace(car?.Code) ? car!.Code : car?.PlateNo;
+    var trailerCode = !string.IsNullOrWhiteSpace(trailer?.Code) ? trailer!.Code : trailer?.PlateNo;
+    var codes = new List<string>();
+    if (!string.IsNullOrWhiteSpace(carCode)) codes.Add(carCode!);
+    if (!string.IsNullOrWhiteSpace(trailerCode)) codes.Add(trailerCode!);
+    var sheetTitle = codes.Count > 0
+        ? $"نموذج فحص {string.Join(" - ", codes)}"
+        : "نموذج الفحص";
+    ViewData["Title"] = sheetTitle;
+    ViewData["ActiveNav"] = "print";
+    var maintenance = new[]
+    {
+        "زجاج السيارة", "مراية السيارة يمين", "مراية السيارة يسار",
+        "كلوة (يمين)", "كلوة (يسار)", "صدر الكابينة",
+        "الشبكة الأمامية", "كشاف الإضاءة (امامي يمين)", "كشاف الإضاءة (امامي شمال)",
+        "باب السيارة", "فر السيارة", "غطاء الكاوتش",
+        "خزان الوقود", "كشاف إضاءة خلفي يمين", "كشاف إضاءة خلفي يسار",
+        "الكاوتش", "صينية الوصل", "كشاف إضاءة خلفي (يمين)",
+        "كشاف إضاءة خلفي (شمال)", "الاكصدام", "الدعامة",
+        "آلة التنبيه", "طفاية الحريق (1)", "طفاية الحريق (2)", "شنطة الاسعاف",
+        "المثلث العاكس", "الاقفال التجهيزية", "بنز المقطورة"
+    };
+    var tools = new[] { "الفيست", "الخوذة", "كوريك", "لافيه", "مفتاح عجل", "عتلة", "كلبش حاوية", "طفاية الحريق (1)", "طفاية الحريق (2)" };
+    var truckOrder = new[]
+    {
+        ("SL", "SL"), ("SR", "SR"),
+        ("RL1", "RL I"), ("RL2", "RL II"),
+        ("RR2", "RR II"), ("RR1", "RR I")
+    };
+    var twoAxle = new List<string> { "AX1-LI", "AX1-LII", "AX1-RI", "AX1-RII", "AX2-LI", "AX2-LII", "AX2-RI", "AX2-RII", "SPARE1" };
+    var threeAxle = new List<string> { "AX1-LI", "AX1-LII", "AX1-RI", "AX1-RII", "AX2-LI", "AX2-LII", "AX2-RI", "AX2-RII", "AX3-LI", "AX3-LII", "AX3-RI", "AX3-RII", "SPARE1" };
+    // لو فيه كاوتش متسجل على المحور الثالث يبقى 3 محاور، وإلا نرجع لعدد المحاور المسجل.
+    var trailerAxles = Model.TrailerTires.Keys.Any(k => k.StartsWith("AX3-", StringComparison.OrdinalIgnoreCase))
+        ? 3
+        : (trailer?.AxleCount ?? 2);
+    if ((trailer?.SpareCount ?? 1) >= 2)
+    {
+        if (trailerAxles == 2) twoAxle.Add("SPARE2");
+        else threeAxle.Add("SPARE2");
+    }
+    var selectedAxle = trailerAxles == 3 ? threeAxle : twoAxle;
+}
+
+<div class="print-toolbar no-print reveal">
+    <div class="panel-head" style="padding:0 0 16px;border:0;">
+        <div>
+            <h2 class="panel-title">@sheetTitle</h2>
+            <p class="panel-sub">اختار السيارة والمقطورة بالكود (TR / CH)، والنموذج هيطلع بأرقام سريل الكاوتش المسجلة.</p>
+        </div>
+        @if (Model.ShowSheet)
+        {
+            <button class="btn teal" type="button" onclick="window.print()">
+                <partial name="_Icon" model="@("print")" />
+                طباعة
+            </button>
+        }
+    </div>
+
+    <form method="get" class="form-grid print-picker">
+        <label class="field">
+            <span>كود السيارة (TR)</span>
+            <select name="carId">
+                <option value="">اختار كود السيارة</option>
+                @foreach (var c in Model.Cars)
+                {
+                    <option value="@c.Id" selected="@(car?.Id == c.Id)">@(!string.IsNullOrWhiteSpace(c.Code) ? c.Code + " — " + c.PlateNo : c.PlateNo)</option>
+                }
+            </select>
+        </label>
+        <label class="field">
+            <span>كود المقطورة (CH)</span>
+            <select name="trailerId">
+                <option value="">اختار كود المقطورة</option>
+                @foreach (var t in Model.Trailers)
+                {
+                    <option value="@t.Id" selected="@(trailer?.Id == t.Id)">@(!string.IsNullOrWhiteSpace(t.Code) ? t.Code + " — " + t.PlateNo : t.PlateNo)</option>
+                }
+            </select>
+        </label>
+        <label class="field">
+            <span>تاريخ الفحص</span>
+            <input type="date" name="date" value="@Model.SheetDate.ToString("yyyy-MM-dd")" />
+        </label>
+        <label class="field">
+            <span>اسم السائق</span>
+            <input name="driver" value="@Model.DriverName" placeholder="اسم السائق" />
+        </label>
+        <label class="field span-2">
+            <span>القائم بالفحص</span>
+            <input name="inspector" value="@Model.InspectorName" placeholder="اسم القائم بالفحص" />
+        </label>
+        <div class="form-actions span-2" style="padding-top:4px;border-top:0;">
+            <button class="btn teal" type="submit">
+                <partial name="_Icon" model="@("eye")" />
+                عرض النموذج
+            </button>
+            @if (car != null)
+            {
+                <a class="btn ghost" asp-page="/Vehicles/Tires" asp-route-id="@car.Id">
+                    <partial name="_Icon" model="@("tire")" />
+                    تعديل كاوتش السيارة
+                </a>
+            }
+            @if (trailer != null)
+            {
+                <a class="btn ghost" asp-page="/Vehicles/Tires" asp-route-id="@trailer.Id">
+                    <partial name="_Icon" model="@("tire")" />
+                    تعديل كاوتش المقطورة
+                </a>
+            }
+        </div>
+    </form>
+</div>
+
+@if (Model.ShowSheet)
+{
+    <div class="sheet" id="sheet">
+        <!-- ================= PAGE 1 ================= -->
+        <section class="sheet-page">
+            <div class="sheet-top">
+                <div class="sheet-formbar"><span>09-TR5-F-01</span><span>Form</span></div>
+                <table class="sheet-header">
+                    <tr>
+                        <td class="h-left">
+                            <img src="~/img/logo.jpg" alt="Ship &amp; C.R.E.W" />
+                            <div>Ship &amp; C.R.E.W</div>
+                            <small>QHSE Management Systems</small>
+                        </td>
+                        <td class="h-mid">
+                            <b>Container Transport Department</b><br />
+                            TR5-Maintenance &amp; Repair Procedure<br />
+                            <b class="h-title">Trucks Inspection Sheet</b><br />
+                            <b>09-TR5-F-01</b>
+                        </td>
+                        <td class="h-right">
+                            Revision Date: 1st July 2022<br />
+                            Issue-Revision No: 4-1<br />
+                            Date of issue: 1st May 2009
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <table class="sheet-info">
+                <tr>
+                    <td><b>التاريخ:</b> @Model.SheetDate.ToString("dd/MM/yyyy")</td>
+                    <td><b>اسم السائق:</b> @(string.IsNullOrWhiteSpace(Model.DriverName) ? "........................" : Model.DriverName)</td>
+                </tr>
+                <tr>
+                    <td><b>اليوم:</b> @Model.SheetDate.ToString("dddd", new System.Globalization.CultureInfo("ar-EG"))</td>
+                    <td><b>القائم بالفحص:</b> @(string.IsNullOrWhiteSpace(Model.InspectorName) ? "........................" : Model.InspectorName)</td>
+                </tr>
+                <tr>
+                    <td><b>كود السيارة:</b> @(car?.Code ?? "—")</td>
+                    <td><b>رقم السيارة:</b> @car?.PlateNo</td>
+                    <td><b>كود المقطورة:</b> @(trailer?.Code ?? "—")</td>
+                    <td><b>رقم المقطورة:</b> @trailer?.PlateNo</td>
+                </tr>
+                <tr>
+                    <td colspan="2"><b>اللوحات المعدنية:</b> الشاحنة <span class="box"></span> مربوطة <span class="box"></span> غير مربوطة</td>
+                    <td colspan="2">المقطورة <span class="box"></span> مربوطة <span class="box"></span> غير مربوطة</td>
+                </tr>
+            </table>
+
+            <table class="sheet-maint">
+                <tr class="maint-head">
+                    <td colspan="3">معايير المراقبة</td>
+                    <td>ملاحظات</td>
+                </tr>
+                @for (var i = 0; i < maintenance.Length; i += 3)
+                {
+                    <tr>
+                        @for (var j = 0; j < 3; j++)
+                        {
+                            var idx = i + j;
+                            if (idx < maintenance.Length)
+                            {
+                                <td class="maint-item">
+                                    <div class="maint-line">
+                                        <span class="maint-num">@(idx + 1)</span>
+                                        <b>@maintenance[idx]</b>
+                                    </div>
+                                    <div class="maint-checks">
+                                        <span><span class="box"></span> سليم</span>
+                                        <span><span class="box"></span> غير سليم</span>
+                                    </div>
+                                </td>
+                            }
+                            else
+                            {
+                                <td></td>
+                            }
+                        }
+                        <td class="notes-cell">ملاحظات:<div class="dots"></div></td>
+                    </tr>
+                }
+                <tr>
+                    <td colspan="3" class="pollution">
+                        <b>تلوث بيئي</b>
+                        <div class="pollution-q"><span class="box"></span> يوجد تسريب (سولار - زيت - مياه) من السيارة &nbsp; <span class="box"></span> لا يوجد</div>
+                        <div class="pollution-q"><span class="box"></span> يوجد تسريب لسوائل أو مواد أخرى &nbsp; <span class="box"></span> لا يوجد</div>
+                    </td>
+                    <td class="notes-cell">ملاحظات:<div class="dots"></div><div class="dots"></div></td>
+                </tr>
+                <tr class="sign-row">
+                    <td><b>القائم بالفحص</b><br />الاسم: ................................</td>
+                    <td><b>التوقيع</b><div class="dots"></div></td>
+                    <td><b>السائق</b><br />الاسم: ................................</td>
+                    <td><b>التوقيع</b><div class="dots"></div></td>
+                </tr>
+            </table>
+        </section>
+
+        <!-- ================= PAGE 2 ================= -->
+        <section class="sheet-page">
+            <div class="sheet-top">
+                <div class="sheet-formbar"><span>09-TR5-F-01</span><span>Form</span></div>
+                <table class="sheet-header">
+                    <tr>
+                        <td class="h-left">
+                            <img src="~/img/logo.jpg" alt="Ship &amp; C.R.E.W" />
+                            <div>Ship &amp; C.R.E.W</div>
+                            <small>QHSE Management Systems</small>
+                        </td>
+                        <td class="h-mid">
+                            <b>Container Transport Department</b><br />
+                            TR5-Maintenance &amp; Repair Procedure<br />
+                            <b class="h-title">Trucks Inspection Sheet</b><br />
+                            <b>09-TR5-F-01</b>
+                        </td>
+                        <td class="h-right">
+                            Revision Date: 1st July 2022<br />
+                            Issue-Revision No: 4-1<br />
+                            Date of issue: 1st May 2009
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <h2 class="sheet-title">Tools</h2>
+            <table class="sheet-tools">
+                @foreach (var tool in tools)
+                {
+                    <tr>
+                        <td class="tool-name">@tool</td>
+                        <td>
+                            <span class="tool-field">الرقم: </span><span class="line"></span>
+                            <span class="tool-field">الحالة: </span><span class="line"></span>
+                        </td>
+                    </tr>
+                }
+                <tr>
+                    <td class="tool-name">ملاحظات عامة:</td>
+                    <td class="tool-notes">
+                        <div class="dots"></div><div class="dots"></div><div class="dots"></div>
+                        <div class="dots"></div><div class="dots"></div><div class="dots"></div>
+                    </td>
+                </tr>
+            </table>
+        </section>
+
+        <!-- ================= PAGE 3 ================= -->
+        <section class="sheet-page">
+            <div class="sheet-top">
+                <div class="sheet-formbar"><span>09-TR5-F-01</span><span>Form</span></div>
+                <table class="sheet-header">
+                    <tr>
+                        <td class="h-left">
+                            <img src="~/img/logo.jpg" alt="Ship &amp; C.R.E.W" />
+                            <div>Ship &amp; C.R.E.W</div>
+                            <small>QHSE Management Systems</small>
+                        </td>
+                        <td class="h-mid">
+                            <b>Container Transport Department</b><br />
+                            TR5-Maintenance &amp; Repair Procedure<br />
+                            <b class="h-title">Trucks Inspection Sheet</b><br />
+                            <b>09-TR5-F-01</b>
+                        </td>
+                        <td class="h-right">
+                            Revision Date: 1st July 2022<br />
+                            Issue-Revision No: 4-1<br />
+                            Date of issue: 1st May 2009
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <h2 class="sheet-title">Truck Axle Number</h2>
+            <div class="sheet-vehicle-line">
+                <span><b>السيارة:</b> @car?.PlateNo</span>
+                <span><b>الكود:</b> @(car?.Code ?? "—")</span>
+                <span><b>الموديل:</b> @(car?.Model ?? "—")</span>
+            </div>
+            <div class="sheet-image truck-image">
+                <img src="~/img/truck-axles-clean.png" alt="Truck Axle Number" />
+            </div>
+            <table class="sheet-tire-table">
+                <thead>
+                    <tr><th>الإطار</th><th>رقم الإطار</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var (code, label) in truckOrder)
+                {
+                    <tr>
+                        <td class="tire-label">@label</td>
+                        <td class="tire-serial">@Model.TireSerial(Model.CarTires, code)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </section>
+
+        <!-- ================= PAGE 4 ================= -->
+        <section class="sheet-page">
+            <div class="sheet-top">
+                <div class="sheet-formbar"><span>09-TR5-F-01</span><span>Form</span></div>
+                <table class="sheet-header">
+                    <tr>
+                        <td class="h-left">
+                            <img src="~/img/logo.jpg" alt="Ship &amp; C.R.E.W" />
+                            <div>Ship &amp; C.R.E.W</div>
+                            <small>QHSE Management Systems</small>
+                        </td>
+                        <td class="h-mid">
+                            <b>Container Transport Department</b><br />
+                            TR5-Maintenance &amp; Repair Procedure<br />
+                            <b class="h-title">Trucks Inspection Sheet</b><br />
+                            <b>09-TR5-F-01</b>
+                        </td>
+                        <td class="h-right">
+                            Revision Date: 1st July 2022<br />
+                            Issue-Revision No: 4-1<br />
+                            Date of issue: 1st May 2009
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <h2 class="sheet-title">Trailers Tires Numbers</h2>
+            <div class="sheet-vehicle-line">
+                <span><b>المقطورة:</b> @trailer?.PlateNo</span>
+                <span><b>الكود:</b> @(trailer?.Code ?? "—")</span>
+                <span><b>عدد المحاور:</b> @trailerAxles</span>
+            </div>
+
+            <div class="trailer-row trailer-row-single">
+                <div class="trailer-diagram">
+                    <img src="~/img/@(trailerAxles == 3 ? "trailer-3axle-clean.png" : "trailer-2axle-clean.png")"
+                         alt="@(trailerAxles == 3 ? "3 Axle Trailer" : "2 Axle Trailer")" />
+                </div>
+                <div class="trailer-block">
+                    <h3 dir="ltr">@(trailerAxles == 3 ? "3 Axle" : "2 Axle Trailer")</h3>
+                    <table class="sheet-tire-table compact">
+                        <thead>
+                            <tr><th>الإطار</th><th>رقم الإطار</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var code in selectedAxle)
+                        {
+                            <tr>
+                                <td class="tire-label">@code.Replace("SPARE1", "spare").Replace("SPARE2", "spare 2")</td>
+                                <td class="tire-serial">@Model.TireSerial(Model.TrailerTires, code)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+}

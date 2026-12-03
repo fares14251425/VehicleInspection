@@ -1,0 +1,136 @@
+@page "{id:int}"
+@model OdometerModel
+@{
+    ViewData["Title"] = "عدّاد المركبة";
+    var isCar = Model.V.Kind == VehicleKind.Car;
+    ViewData["ActiveNav"] = isCar ? "cars" : "trailers";
+    var diff = Model.Latest != null && Model.Previous != null ? Model.Latest.Value - Model.Previous.Value : (long?)null;
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">عدّاد @Model.V.PlateNo</h1>
+        <p class="page-sub">
+            @Labels.Kind(Model.V.Kind)
+            @if (!string.IsNullOrWhiteSpace(Model.V.Code))
+            {
+                <span> · كود @Model.V.Code</span>
+            }
+            · سجّل قراءة العدّاد واحتفظ بتاريخ كل قراءة.
+        </p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page="Details" asp-route-id="@Model.V.Id">
+            <partial name="_Icon" model="@("arrow")" />
+            رجوع للمركبة
+        </a>
+    </div>
+</div>
+
+<div class="odometer-top reveal">
+    <div class="odo-card odo-main">
+        <span class="odo-icon"><partial name="_Icon" model="@("gauge")" /></span>
+        <div>
+            <span class="odo-label">آخر قراءة</span>
+            <strong class="odo-value">@(Model.Latest == null ? "—" : Model.Latest.Value.ToString("N0"))</strong>
+            <span class="odo-date">@(Model.Latest == null ? "لسه مفيش قراءات" : Model.Latest.ReadingDate.ToString("dd/MM/yyyy"))</span>
+        </div>
+    </div>
+    <div class="odo-card">
+        <span class="odo-label">الفرق عن القراءة السابقة</span>
+        <strong class="odo-value sm">@(diff == null ? "—" : diff.Value.ToString("N0") + " كم")</strong>
+        <span class="odo-date">@(Model.Previous == null ? "—" : "القراءة السابقة: " + Model.Previous.Value.ToString("N0"))</span>
+    </div>
+    <div class="odo-card">
+        <span class="odo-label">عدد القراءات المسجلة</span>
+        <strong class="odo-value sm">@Model.TotalReadings</strong>
+        <span class="odo-date">قراءة محفوظة</span>
+    </div>
+</div>
+
+<div class="panel reveal">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">إضافة قراءة عدّاد</h2>
+            <p class="panel-sub">لو سجلت نفس التاريخ قبل كده، القراءة القديمة هتتحدث بالجديدة.</p>
+        </div>
+        <span class="panel-chip"><partial name="_Icon" model="@("plus")" /> قراءة جديدة</span>
+    </div>
+    <form method="post" asp-page-handler="Add" asp-route-id="@Model.V.Id" class="form-grid">
+        <label class="field">
+            <span>التاريخ</span>
+            <input asp-for="ReadingDate" type="date" />
+            <span asp-validation-for="ReadingDate" class="field-error"></span>
+        </label>
+        <label class="field">
+            <span>قراءة العدّاد (كم)</span>
+            <input asp-for="Value" type="number" min="1" step="1" inputmode="numeric" placeholder="مثال: 697902" dir="ltr" />
+            <span asp-validation-for="Value" class="field-error"></span>
+        </label>
+        <label class="field span-2">
+            <span>ملاحظة (اختياري)</span>
+            <input asp-for="Note" placeholder="مثال: قراءة نهاية الوردية / بعد صيانة..." />
+        </label>
+        <div class="form-actions span-2" style="padding-top:6px;border-top:0;">
+            <button class="btn teal" type="submit">
+                <partial name="_Icon" model="@("check")" />
+                حفظ القراءة
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="table-card reveal mt-24">
+    <div class="table-card-head">
+        <div>
+            <b>سجل قراءات العدّاد</b>
+            <div><small>آخر @Model.Readings.Count قراءة (مرتبة من الأحدث)</small></div>
+        </div>
+        <span class="panel-chip">@Model.TotalReadings قراءة</span>
+    </div>
+    @if (Model.Readings.Count == 0)
+    {
+        <div class="empty" style="border:0;border-radius:0;">
+            <partial name="_Icon" model="@("gauge")" />
+            <b>مفيش قراءات عدّاد للمركبة دي</b>
+            <p>أضف أول قراءة من الفورم اللي فوق.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>التاريخ</th>
+                        <th>القراءة</th>
+                        <th>الفرق</th>
+                        <th>ملاحظة</th>
+                        <th class="th-actions">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Readings.Count; i++)
+                {
+                    var r = Model.Readings[i];
+                    var prev = i + 1 < Model.Readings.Count ? Model.Readings[i + 1] : null;
+                    var delta = prev == null ? (long?)null : r.Value - prev.Value;
+                    <tr>
+                        <td><span class="date-cell"><b>@r.ReadingDate.ToString("dd/MM/yyyy")</b></span></td>
+                        <td><strong>@r.Value.ToString("N0")</strong> <small class="muted">كم</small></td>
+                        <td>@(delta == null ? "—" : delta.Value.ToString("N0"))</td>
+                        <td class="muted">@(string.IsNullOrWhiteSpace(r.Note) ? "—" : r.Note)</td>
+                        <td>
+                            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.V.Id" asp-route-readingId="@r.Id"
+                                  class="inline-form" data-confirm="هل تريد حذف قراءة @r.ReadingDate.ToString("dd/MM/yyyy")؟">
+                                <button class="icon-btn danger" type="submit" title="حذف القراءة">
+                                    <partial name="_Icon" model="@("trash")" />
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

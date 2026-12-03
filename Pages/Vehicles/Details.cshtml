@@ -1,0 +1,381 @@
+@page "{id:int}"
+@model DetailsModel
+@{
+    ViewData["Title"] = "بيانات المركبة";
+    var last = Model.V.Departures.OrderByDescending(d => d.DepartedAt).FirstOrDefault();
+    var latestOdo = Model.V.OdometerReadings.OrderByDescending(r => r.ReadingDate).ThenByDescending(r => r.Id).FirstOrDefault();
+    var tiresWithSerial = Model.V.Tires.Count(t => !string.IsNullOrWhiteSpace(t.SerialNo));
+    var layout = TireLayout.For(Model.V);
+    var isCar = Model.V.Kind == VehicleKind.Car;
+    ViewData["ActiveNav"] = isCar ? "cars" : "trailers";
+}
+<div class="detail-hero reveal">
+    <span class="hero-icon">
+        <partial name="_Icon" model="@(isCar ? "car" : "truck")" />
+    </span>
+    <div class="detail-heading">
+        <h1>@Model.V.PlateNo</h1>
+        <p>
+            @Labels.Kind(Model.V.Kind)
+            @if (last != null)
+            {
+                <span> · آخر تسليم @last.DepartedAt.ToString("dd/MM/yyyy HH:mm")</span>
+            }
+            else
+            {
+                <span> · لسه مااتسلمتش</span>
+            }
+        </p>
+    </div>
+    <div class="detail-actions">
+        @if (last != null)
+        {
+            <span class="badge badge-@Labels.CondClass(last.Condition)">@Labels.Cond(last.Condition)</span>
+        }
+        <a class="btn light" asp-page="/Departures/Create" asp-route-vehicleId="@Model.V.Id">
+            <partial name="_Icon" model="@("plus")" />
+            تسليم جديد
+        </a>
+        <a class="btn light" asp-page="Tires" asp-route-id="@Model.V.Id">
+            <partial name="_Icon" model="@("tire")" />
+            الكاوتش
+        </a>
+        <a class="btn light" asp-page="Odometer" asp-route-id="@Model.V.Id">
+            <partial name="_Icon" model="@("gauge")" />
+            العدادات
+        </a>
+        <a class="btn light" asp-page="/Print/Inspection" asp-route-carId="@(isCar ? Model.V.Id : null)" asp-route-trailerId="@(!isCar ? Model.V.Id : null)">
+            <partial name="_Icon" model="@("print")" />
+            طباعة النموذج
+        </a>
+        <a class="btn outline-light" asp-page="Edit" asp-route-id="@Model.V.Id">
+            <partial name="_Icon" model="@("edit")" />
+            تعديل
+        </a>
+        <a class="btn outline-light" asp-page="@(isCar ? "Cars" : "Trailers")">
+            <partial name="_Icon" model="@("arrow")" />
+            رجوع
+        </a>
+        <form method="post" asp-page-handler="Delete" asp-route-id="@Model.V.Id" class="inline-form"
+              data-confirm="هل تريد حذف «@Model.V.PlateNo» نهائيًا؟ لو عليها سجلات تسليم لازم تمسحها الأول.">
+            <button class="btn danger" type="submit">
+                <partial name="_Icon" model="@("trash")" />
+                حذف
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="panel reveal">
+    <div class="panel-head">
+        <div>
+            <h2 class="panel-title">بيانات المركبة</h2>
+            <p class="panel-sub">المعلومات الأساسية وحالة آخر تسليم</p>
+        </div>
+        <span class="panel-chip">@Model.V.Departures.Count تسليم</span>
+    </div>
+    <div class="info-grid">
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("truck")" /> النوع</span>
+            <span class="info-value">@Labels.Kind(Model.V.Kind)</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("list")" /> رقم اللوحة</span>
+            <span class="info-value">@Model.V.PlateNo</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("box")" /> كود المركبة</span>
+            <span class="info-value">@(string.IsNullOrWhiteSpace(Model.V.Code) ? "—" : Model.V.Code)</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("truck")" /> الموديل / الماركة</span>
+            <span class="info-value">@(string.Join(" · ", new[] { Model.V.Model, Model.V.Brand }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } s ? s : "—")</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("gauge")" /> آخر قراءة عدّاد</span>
+            <span class="info-value">
+                @if (latestOdo == null)
+                {
+                    <span class="muted">لسه مفيش قراءات</span>
+                }
+                else
+                {
+                    <b>@latestOdo.Value.ToString("N0")</b>
+                    <small class="muted"> كم · @latestOdo.ReadingDate.ToString("dd/MM/yyyy")</small>
+                }
+            </span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("tire")" /> كاوتش مسجل</span>
+            <span class="info-value">@tiresWithSerial من @(layout.Count) إطار</span>
+        </div>
+        @if (!isCar)
+        {
+            <div class="info-item">
+                <span class="info-label"><partial name="_Icon" model="@("truck")" /> المحاور / الاستبنات</span>
+                <span class="info-value">@(Model.V.AxleCount ?? 2) محاور · @(Model.V.SpareCount ?? 1) استبن</span>
+            </div>
+        }
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("clock")" /> عدد مرات التسليم</span>
+            <span class="info-value">@Model.V.Departures.Count</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("shield")" /> آخر حالة</span>
+            <span class="info-value">
+                @if (last == null)
+                {
+                    <span class="muted">مااتسلمتش بعد</span>
+                }
+                else
+                {
+                    <span class="badge badge-@Labels.CondClass(last.Condition)">@Labels.Cond(last.Condition)</span>
+                }
+            </span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("calendar")" /> آخر تسليم</span>
+            <span class="info-value">@(last == null ? "—" : last.DepartedAt.ToString("yyyy-MM-dd HH:mm"))</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label"><partial name="_Icon" model="@("box")" /> عدد العربيات المرتبطة</span>
+            <span class="info-value">@(isCar ? "—" : Model.LoadedCars.Count.ToString())</span>
+        </div>
+        <div class="info-item span-2">
+            <span class="info-label"><partial name="_Icon" model="@("edit")" /> ملاحظات</span>
+            <span class="info-value">@(string.IsNullOrWhiteSpace(Model.V.Notes) ? "—" : Model.V.Notes)</span>
+        </div>
+    </div>
+</div>
+
+<div class="detail-split reveal">
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2 class="panel-title">أرقام كاوتش المركبة</h2>
+                <p class="panel-sub">السريل المسجل لكل موقع — نفس الأرقام اللي تظهر في نموذج الفحص.</p>
+            </div>
+            <a class="panel-link" asp-page="Tires" asp-route-id="@Model.V.Id">
+                <partial name="_Icon" model="@("edit")" />
+                تعديل
+            </a>
+        </div>
+        <div class="tire-mini-grid">
+            @foreach (var p in layout)
+            {
+                var t = Model.V.Tires.FirstOrDefault(x => x.Position == p.Code);
+                <div class="tire-mini @(string.IsNullOrWhiteSpace(t?.SerialNo) ? "is-empty" : "")">
+                    <span class="tire-mini-code">@p.Code</span>
+                    <span class="tire-mini-serial" dir="ltr">@(string.IsNullOrWhiteSpace(t?.SerialNo) ? "—" : t.SerialNo)</span>
+                    <span class="tire-mini-brand">@(string.IsNullOrWhiteSpace(t?.Brand) ? " " : t.Brand)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">
+            <div>
+                <h2 class="panel-title">العدّادات</h2>
+                <p class="panel-sub">آخر قراءات مسجلة، وتقدر تضيف قراءة جديدة في أي وقت.</p>
+            </div>
+            <a class="panel-link" asp-page="Odometer" asp-route-id="@Model.V.Id">
+                <partial name="_Icon" model="@("plus")" />
+                إضافة قراءة
+            </a>
+        </div>
+        @if (latestOdo == null)
+        {
+            <div class="odo-empty">
+                <partial name="_Icon" model="@("gauge")" />
+                <div>
+                    <b>لسه مفيش قراءات عدّاد</b>
+                    <p>ابدأ بتسجيل قراءة العدّاد الحالية.</p>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="odo-latest">
+                <span class="odo-icon"><partial name="_Icon" model="@("gauge")" /></span>
+                <div>
+                    <strong>@latestOdo.Value.ToString("N0") <small>كم</small></strong>
+                    <span>@latestOdo.ReadingDate.ToString("dd/MM/yyyy")</span>
+                </div>
+            </div>
+            <div class="odo-list">
+                @foreach (var r in Model.V.OdometerReadings.OrderByDescending(x => x.ReadingDate).ThenByDescending(x => x.Id).Take(4).Skip(1))
+                {
+                    <div class="odo-row">
+                        <span>@r.ReadingDate.ToString("dd/MM/yyyy")</span>
+                        <b>@r.Value.ToString("N0")</b>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="table-card reveal">
+    <div class="table-card-head">
+        <div>
+            <b>سجل التسليم</b>
+            <div><small>كل التسجيلات الخاصة بالمركبة دي</small></div>
+        </div>
+        <span class="panel-chip">@Model.V.Departures.Count تسجيل</span>
+    </div>
+    @if (Model.V.Departures.Count == 0)
+    {
+        <div class="empty" style="border:0;border-radius:0;">
+            <partial name="_Icon" model="@("clock")" />
+            <b>مفيش عمليات تسليم للمركبة دي</b>
+            <p>سجّل أول تسليم من زرار «تسليم جديد».</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>التاريخ</th>
+                        <th>السواق</th>
+                        <th>الحالة</th>
+                        <th>العداد</th>
+                        <th>الوقود</th>
+                        @if (isCar)
+                        {
+                            <th>المقطورة</th>
+                        }
+                        <th>المستلمات</th>
+                        <th class="th-actions">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var d in Model.V.Departures.OrderByDescending(d => d.DepartedAt))
+                {
+                    <tr>
+                        <td class="muted">#@d.Id</td>
+                        <td>
+                            <span class="date-cell">
+                                <b>@d.DepartedAt.ToString("dd/MM/yyyy")</b>
+                                <small>@d.DepartedAt.ToString("HH:mm")</small>
+                            </span>
+                        </td>
+                        <td>@d.DriverName</td>
+                        <td><span class="badge badge-@Labels.CondClass(d.Condition)">@Labels.Cond(d.Condition)</span></td>
+                        <td>@(d.Odometer?.ToString() ?? "—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(d.FuelLevel) ? "—" : d.FuelLevel)</td>
+                        @if (isCar)
+                        {
+                            <td>
+                                @if (d.Trailer != null)
+                                {
+                                    <a class="plate" asp-page="Details" asp-route-id="@d.TrailerId">
+                                        <partial name="_Icon" model="@("truck")" />
+                                        @d.Trailer.PlateNo
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="muted">—</span>
+                                }
+                            </td>
+                        }
+                        <td>
+                            <span title="@string.Join("، ", d.Items.Select(i => i.ReceivableItem.Name))">
+                                @d.Items.Count عنصر
+                            </span>
+                        </td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="icon-btn" asp-page="/Departures/Details" asp-route-id="@d.Id" title="عرض / طباعة">
+                                    <partial name="_Icon" model="@("print")" />
+                                </a>
+                                <form method="post" asp-page="/Departures/Index" asp-page-handler="Delete" asp-route-id="@d.Id"
+                                      class="inline-form" data-confirm="هل تريد حذف عملية التسليم #@d.Id؟">
+                                    <button class="icon-btn danger" type="submit" title="حذف">
+                                        <partial name="_Icon" model="@("trash")" />
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (!isCar)
+{
+    <div class="table-card reveal mt-24">
+        <div class="table-card-head">
+            <div>
+                <b>العربيات اللي اتسلمت مع المقطورة دي</b>
+                <div><small>كل العربية المرتبطة بهذه المقطورة في عمليات التسليم</small></div>
+            </div>
+            <span class="panel-chip">@Model.LoadedCars.Count عربية</span>
+        </div>
+        @if (Model.LoadedCars.Count == 0)
+        {
+            <div class="empty" style="border:0;border-radius:0;">
+                <partial name="_Icon" model="@("car")" />
+                <b>مفيش عربيات مسجلة على المقطورة دي</b>
+                <p>لما تسجّل تسليم عربية مربوطة بالمقطورة هتظهر هنا.</p>
+            </div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>التاريخ</th>
+                            <th>العربية</th>
+                            <th>السواق</th>
+                            <th class="th-actions">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var d in Model.LoadedCars)
+                    {
+                        <tr>
+                            <td class="muted">#@d.Id</td>
+                            <td>
+                                <span class="date-cell">
+                                    <b>@d.DepartedAt.ToString("dd/MM/yyyy")</b>
+                                    <small>@d.DepartedAt.ToString("HH:mm")</small>
+                                </span>
+                            </td>
+                            <td>
+                                <a class="plate" asp-page="Details" asp-route-id="@d.VehicleId">
+                                    <partial name="_Icon" model="@("car")" />
+                                    @d.Vehicle.PlateNo
+                                </a>
+                            </td>
+                            <td>@d.DriverName</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="icon-btn" asp-page="/Departures/Details" asp-route-id="@d.Id" title="عرض / طباعة">
+                                        <partial name="_Icon" model="@("print")" />
+                                    </a>
+                                    <form method="post" asp-page="/Departures/Index" asp-page-handler="Delete" asp-route-id="@d.Id"
+                                          class="inline-form" data-confirm="هل تريد حذف عملية التسليم #@d.Id؟">
+                                        <button class="icon-btn danger" type="submit" title="حذف">
+                                            <partial name="_Icon" model="@("trash")" />
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}

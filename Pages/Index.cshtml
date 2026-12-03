@@ -1,13 +1,134 @@
 @page
 @model IndexModel
-@{ ViewData["Title"] = "الرئيسية"; }
-<h1>لوحة المتابعة</h1>
-<div class="cards">
-    <div class="card"><span>السيارات</span><b>@Model.Cars</b><small>خرج منها @Model.CarsOut — متبقي @(Model.Cars - Model.CarsOut)</small></div>
-    <div class="card"><span>المقطورات</span><b>@Model.Trailers</b><small>خرج منها @Model.TrailersOut — متبقي @(Model.Trailers - Model.TrailersOut)</small></div>
-    <div class="card warn"><span>تسجيلات حالتها تحتاج صيانة أو متضررة</span><b>@Model.NeedAttention</b></div>
+@{
+    ViewData["Title"] = "لوحة المتابعة";
+    var totalVehicles = Model.Cars + Model.Trailers;
+    var maxWeek = Math.Max(1, Model.Week.Max(x => x.Count));
+    var weekTotal = Model.Week.Sum(x => x.Count);
+}
+<section class="hero reveal">
+    <div class="hero-content">
+        <span class="hero-badge">
+            <partial name="_Icon" model="@("shield")" />
+            النظام جاهز ويعمل محليًا
+        </span>
+        <h1>مركز متابعة الأسطول</h1>
+        <p>
+            كل حركة التسليم والاستلام والحالة في مكان واحد — عندك
+            <b>@Model.Cars</b> سيارة و <b>@Model.Trailers</b> مقطورة تحت المتابعة.
+        </p>
+        <div class="hero-actions">
+            <a class="btn light" asp-page="/Departures/Create">
+                <partial name="_Icon" model="@("plus")" />
+                تسليم جديد
+            </a>
+            <a class="btn outline-light" asp-page="/Departures/Index">
+                <partial name="_Icon" model="@("clock")" />
+                سجل التسليم والاستلام
+            </a>
+        </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+        <div class="hero-ring"></div>
+        <div class="hero-big">
+            <partial name="_Icon" model="@("truck")" />
+        </div>
+    </div>
+</section>
+
+<section class="stats">
+    <a class="stat tone-car reveal" asp-page="/Vehicles/Cars">
+        <div class="stat-top">
+            <span class="stat-icon"><partial name="_Icon" model="@("car")" /></span>
+            <span class="stat-tag">السيارات</span>
+        </div>
+        <div class="stat-value" data-count="@Model.Cars">@Model.Cars</div>
+        <div class="stat-foot">اتسلمت @Model.CarsOut · متبقي @(Model.Cars - Model.CarsOut)</div>
+    </a>
+    <a class="stat tone-trailer reveal" asp-page="/Vehicles/Trailers">
+        <div class="stat-top">
+            <span class="stat-icon"><partial name="_Icon" model="@("truck")" /></span>
+            <span class="stat-tag">المقطورات</span>
+        </div>
+        <div class="stat-value" data-count="@Model.Trailers">@Model.Trailers</div>
+        <div class="stat-foot">اتسلمت @Model.TrailersOut · متبقي @(Model.Trailers - Model.TrailersOut)</div>
+    </a>
+    <a class="stat tone-teal reveal" asp-page="/Departures/Index">
+        <div class="stat-top">
+            <span class="stat-icon"><partial name="_Icon" model="@("clock")" /></span>
+            <span class="stat-tag">تسليم النهاردة</span>
+        </div>
+        <div class="stat-value" data-count="@Model.TodayOut">@Model.TodayOut</div>
+        <div class="stat-foot">من إجمالي @totalVehicles مركبة مسجلة</div>
+    </a>
+    <a class="stat tone-warn reveal" asp-page="/Departures/Index">
+        <div class="stat-top">
+            <span class="stat-icon"><partial name="_Icon" model="@("warning")" /></span>
+            <span class="stat-tag">تحتاج متابعة</span>
+        </div>
+        <div class="stat-value" data-count="@Model.NeedAttention">@Model.NeedAttention</div>
+        <div class="stat-foot">حالة تحتاج صيانة أو متضررة</div>
+    </a>
+</section>
+
+<div class="grid-2">
+    <div class="panel reveal">
+        <div class="panel-head">
+            <div>
+                <h2 class="panel-title">حركة آخر ٧ أيام</h2>
+                <p class="panel-sub">عدد عمليات التسليم اليومية</p>
+            </div>
+            <span class="panel-chip">@weekTotal تسليم</span>
+        </div>
+        <div class="chart">
+            @foreach (var d in Model.Week)
+            {
+                var isToday = d.Day == DateTime.Today;
+                var height = Math.Max(5, d.Count * 100 / maxWeek);
+                <div class="chart-col @(isToday ? "is-today" : "")">
+                    <span class="chart-value">@d.Count</span>
+                    <div class="chart-track">
+                        <div class="chart-bar" style="height:@(height)%" title="@d.Day.ToString("yyyy-MM-dd")"></div>
+                    </div>
+                    <span class="chart-label">@Labels.Day(d.Day.DayOfWeek)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="panel reveal">
+        <div class="panel-head">
+            <div>
+                <h2 class="panel-title">أحدث عمليات التسليم</h2>
+                <p class="panel-sub">آخر ٦ تسجيلات في النظام</p>
+            </div>
+            <a class="panel-link" asp-page="/Departures/Index">عرض الكل</a>
+        </div>
+        @if (Model.Recent.Count == 0)
+        {
+            <div class="empty">
+                <partial name="_Icon" model="@("clock")" />
+                <b>مفيش عمليات تسليم لسه</b>
+                <p>ابدأ بأول تسليم من زرار «تسليم جديد».</p>
+            </div>
+        }
+        else
+        {
+            <div class="list">
+                @foreach (var d in Model.Recent)
+                {
+                    <a class="list-row" asp-page="/Departures/Details" asp-route-id="@d.Id">
+                        <span class="list-avatar @(d.Vehicle.Kind == VehicleKind.Car ? "car" : "trailer")">
+                            <partial name="_Icon" model="@(d.Vehicle.Kind == VehicleKind.Car ? "car" : "truck")" />
+                        </span>
+                        <span class="list-main">
+                            <b>@d.Vehicle.PlateNo</b>
+                            <small>@d.DriverName · @d.DepartedAt.ToString("dd/MM HH:mm")</small>
+                        </span>
+                        <span class="badge badge-@Labels.CondClass(d.Condition)">@Labels.Cond(d.Condition)</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
 </div>
-<p>
-    <a class="btn" asp-page="/Departures/Create">+ تسجيل خروج مركبة</a>
-    <a class="btn alt" asp-page="/Vehicles/Index">عرض المركبات</a>
-</p>

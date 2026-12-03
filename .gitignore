@@ -1,0 +1,20 @@
+# .NET build output
+bin/
+obj/
+.vs/
+
+# نسخة التشغيل الجاهزة (بتتعمل بسكربت scripts/publish.ps1)
+publish/
+
+# نسخة التشغيل اليومية الكبيرة (الأيقونة بتشاور عليها) + كاش WebView2
+VehicleInspection.exe
+VehicleInspection.exe.WebView2/
+VehicleInspection.staticwebassets.endpoints.json
+*.pdb
+
+# نسخ قاعدة البيانات القديمة
+backups/
+
+# ملفات المستخدم المحلية
+*.user
+*.suo

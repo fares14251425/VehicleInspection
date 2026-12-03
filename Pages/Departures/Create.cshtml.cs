@@ -15,6 +15,8 @@ public class CreateModel : PageModel
         [Required(ErrorMessage = "اختار المركبة")]
         public int? VehicleId { get; set; }
 
+        public int? TrailerId { get; set; }
+
         [Required(ErrorMessage = "اكتب اسم السواق")]
         public string DriverName { get; set; } = "";
 
@@ -49,9 +51,31 @@ public class CreateModel : PageModel
             return Page();
         }
 
+        var vehicleKind = await _db.Vehicles
+            .Where(v => v.Id == Input.VehicleId)
+            .Select(v => (VehicleKind?)v.Kind)
+            .FirstOrDefaultAsync();
+        if (vehicleKind == null)
+        {
+            ModelState.AddModelError("Input.VehicleId", "المركبة غير موجودة");
+            await LoadAsync();
+            return Page();
+        }
+
+        // المقطورة بتتسجل للسيارات بس
+        Input.TrailerId = vehicleKind == VehicleKind.Car ? Input.TrailerId : null;
+        if (Input.TrailerId is int trailerId &&
+            !await _db.Vehicles.AnyAsync(v => v.Id == trailerId && v.Kind == VehicleKind.Trailer))
+        {
+            ModelState.AddModelError("Input.TrailerId", "اختار مقطورة صحيحة");
+            await LoadAsync();
+            return Page();
+        }
+
         var d = new Departure
         {
             VehicleId = Input.VehicleId!.Value,
+            TrailerId = Input.TrailerId,
             DriverName = Input.DriverName.Trim(),
             DepartedAt = Input.DepartedAt,
             Condition = Input.Condition,

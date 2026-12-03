@@ -1,0 +1,9 @@
+1|CH151|true|true|12.169  LE
+2|CH152|true|true|12.169  LE
+3|CH153|تم اصلاح المرايه  ولم يتم التغيير|true|6.319  LE
+4|CH66|true|true|12.169  LE
+5|CH72|true|true|12.169  LE
+6|CH64|true|true|12.169  LE
+7|CH59|true|true|12.169  LE
+8|CH61|true|true|12.169  LE
+9|CH57|true|true|12.169  LE

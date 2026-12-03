@@ -1,33 +1,5 @@
 @page
 @model IndexModel
-@{ ViewData["Title"] = "المركبات"; }
-<h1>المركبات (@Model.Items.Count)</h1>
-<form method="get" class="filters">
-    <input name="Q" value="@Model.Q" placeholder="ابحث برقم اللوحة" />
-    <select name="Kind">
-        <option value="">الكل</option>
-        <option value="1" selected="@(Model.Kind == 1)">سيارات</option>
-        <option value="2" selected="@(Model.Kind == 2)">مقطورات</option>
-    </select>
-    <button>بحث</button>
-    <a class="btn alt" asp-page="Edit">+ إضافة مركبة</a>
-</form>
-<table>
-    <thead><tr><th>النوع</th><th>الرقم</th><th>عدد مرات الخروج</th><th>آخر حالة</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var v in Model.Items)
-    {
-        var last = v.Departures.OrderByDescending(d => d.DepartedAt).FirstOrDefault();
-        <tr>
-            <td>@Labels.Kind(v.Kind)</td>
-            <td>@v.PlateNo</td>
-            <td>@v.Departures.Count</td>
-            <td>@(last == null ? "لم تخرج" : Labels.Cond(last.Condition))</td>
-            <td>
-                <a asp-page="Edit" asp-route-id="@v.Id">تعديل</a> |
-                <a asp-page="/Departures/Create" asp-route-vehicleId="@v.Id">تسجيل خروج</a>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+@{
+    ViewData["Title"] = "المركبات";
+}

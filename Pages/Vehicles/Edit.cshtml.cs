@@ -11,13 +11,17 @@ public class EditModel : PageModel
 
     [BindProperty] public Vehicle Vehicle { get; set; } = new();
 
-    public async Task<IActionResult> OnGetAsync(int? id)
+    public async Task<IActionResult> OnGetAsync(int? id, int? kind)
     {
         if (id.HasValue)
         {
             var v = await _db.Vehicles.FindAsync(id.Value);
             if (v == null) return NotFound();
             Vehicle = v;
+        }
+        else if (kind.HasValue)
+        {
+            Vehicle.Kind = (VehicleKind)kind.Value;
         }
         return Page();
     }
@@ -36,6 +40,11 @@ public class EditModel : PageModel
 
         if (Vehicle.Id == 0)
         {
+            if (Vehicle.Kind == VehicleKind.Trailer)
+            {
+                Vehicle.AxleCount ??= 2;
+                Vehicle.SpareCount ??= 1;
+            }
             _db.Vehicles.Add(Vehicle);
         }
         else
@@ -44,9 +53,15 @@ public class EditModel : PageModel
             if (existing == null) return NotFound();
             existing.Kind = Vehicle.Kind;
             existing.PlateNo = Vehicle.PlateNo;
+            existing.Code = string.IsNullOrWhiteSpace(Vehicle.Code) ? null : Vehicle.Code.Trim();
+            existing.Model = string.IsNullOrWhiteSpace(Vehicle.Model) ? null : Vehicle.Model.Trim();
+            existing.Brand = string.IsNullOrWhiteSpace(Vehicle.Brand) ? null : Vehicle.Brand.Trim();
+            existing.Color = string.IsNullOrWhiteSpace(Vehicle.Color) ? null : Vehicle.Color.Trim();
+            existing.AxleCount = Vehicle.AxleCount;
+            existing.SpareCount = Vehicle.SpareCount;
             existing.Notes = Vehicle.Notes;
         }
         await _db.SaveChangesAsync();
-        return RedirectToPage("Index");
+        return RedirectToPage(Vehicle.Kind == VehicleKind.Car ? "Cars" : "Trailers");
     }
 }

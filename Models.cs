@@ -15,10 +15,62 @@ public class Vehicle
     [Required(ErrorMessage = "اكتب رقم اللوحة"), MaxLength(50)]
     public string PlateNo { get; set; } = "";
 
+    /// <summary>كود المركبة في ملفات الشركة، مثال: TR14 للسيارة و CH15 للمقطورة.</summary>
+    [MaxLength(20)]
+    public string? Code { get; set; }
+
+    [MaxLength(30)] public string? Model { get; set; }
+    [MaxLength(60)] public string? Brand { get; set; }
+    [MaxLength(30)] public string? Color { get; set; }
+    [MaxLength(30)] public string? Engine { get; set; }
+
+    /// <summary>عدد المحاور للمقطورة (2 أو 3).</summary>
+    public int? AxleCount { get; set; }
+
+    /// <summary>عدد الإطارات الاحتياطية للمقطورة.</summary>
+    public int? SpareCount { get; set; }
+
     public string? Notes { get; set; }
 
     [ValidateNever]
     public List<Departure> Departures { get; set; } = new();
+
+    [ValidateNever]
+    public List<VehicleTire> Tires { get; set; } = new();
+
+    [ValidateNever]
+    public List<OdometerReading> OdometerReadings { get; set; } = new();
+}
+
+/// <summary>إطار مركبة بسريل رقمه وموقعه على السيارة أو المقطورة.</summary>
+public class VehicleTire
+{
+    public int Id { get; set; }
+    public int VehicleId { get; set; }
+    public Vehicle Vehicle { get; set; } = null!;
+
+    [MaxLength(20)] public string Position { get; set; } = "";
+    [MaxLength(60)] public string PositionLabel { get; set; } = "";
+    [MaxLength(10)] public string? Axle { get; set; }
+
+    [MaxLength(60)] public string? SerialNo { get; set; }
+    [MaxLength(60)] public string? Brand { get; set; }
+    [MaxLength(20)] public string? Size { get; set; }
+    public int SortOrder { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+}
+
+/// <summary>قراءة عدّاد مسجلة لتاريخ معين.</summary>
+public class OdometerReading
+{
+    public int Id { get; set; }
+    public int VehicleId { get; set; }
+    public Vehicle Vehicle { get; set; } = null!;
+
+    public DateTime ReadingDate { get; set; }
+    public long Value { get; set; }
+    public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
 public class Departure
@@ -26,6 +78,11 @@ public class Departure
     public int Id { get; set; }
     public int VehicleId { get; set; }
     public Vehicle Vehicle { get; set; } = null!;
+
+    public int? TrailerId { get; set; }
+    [ValidateNever]
+    public Vehicle? Trailer { get; set; }
+
     public string DriverName { get; set; } = "";
     public DateTime DepartedAt { get; set; }
     public Condition Condition { get; set; }
@@ -62,6 +119,66 @@ public static class Labels
         Condition.NeedsMaintenance => "تحتاج صيانة",
         _ => "متضررة"
     };
+
+    public static string CondClass(Condition c) => c switch
+    {
+        Condition.Excellent => "ok",
+        Condition.Good => "good",
+        Condition.NeedsMaintenance => "warn",
+        _ => "danger"
+    };
+
+    public static string Day(DayOfWeek day) => day switch
+    {
+        DayOfWeek.Saturday => "السبت",
+        DayOfWeek.Sunday => "الأحد",
+        DayOfWeek.Monday => "الاتنين",
+        DayOfWeek.Tuesday => "الثلاثاء",
+        DayOfWeek.Wednesday => "الأربعاء",
+        DayOfWeek.Thursday => "الخميس",
+        _ => "الجمعة"
+    };
+}
+
+/// <summary>توزيع الإطارات القياسي لكل نوع مركبة، مستخدم في شاشة التعديل والطباعة.</summary>
+public static class TireLayout
+{
+    public record Pos(string Code, string Label, string? Axle, int Order);
+
+    public static List<Pos> ForCar() => new()
+    {
+        new("SL",  "لاسيه شمال (SL)",              null, 1),
+        new("SR",  "لاسيه يمين (SR)",               null, 2),
+        new("RL1", "دفرنس شمال 1 (RL I)",           null, 3),
+        new("RL2", "دفرنس شمال 2 (RL II)",          null, 4),
+        new("RR1", "دفرنس يمين 1 (RR I)",           null, 5),
+        new("RR2", "دفرنس يمين 2 (RR II)",          null, 6),
+    };
+
+    public static List<Pos> ForTrailer(int axleCount, int spareCount)
+    {
+        if (axleCount < 2 || axleCount > 3) axleCount = 2;
+        if (spareCount < 1 || spareCount > 2) spareCount = 1;
+
+        var list = new List<Pos>();
+        var order = 1;
+        for (var axle = 1; axle <= axleCount; axle++)
+        {
+            var a = $"AX{axle}";
+            list.Add(new Pos($"{a}-LI",  $"محور {axle} - شمال خارجي ({a}-LI)",  a, order++));
+            list.Add(new Pos($"{a}-LII", $"محور {axle} - شمال داخلي ({a}-LII)", a, order++));
+            list.Add(new Pos($"{a}-RI",  $"محور {axle} - يمين خارجي ({a}-RI)",  a, order++));
+            list.Add(new Pos($"{a}-RII", $"محور {axle} - يمين داخلي ({a}-RII)", a, order++));
+        }
+        for (var s = 1; s <= spareCount; s++)
+            list.Add(new Pos($"SPARE{s}", spareCount == 1 ? "استبن" : $"استبن {s}", null, order++));
+
+        return list;
+    }
+
+    public static List<Pos> For(Vehicle v) => v.Kind == VehicleKind.Car
+        ? ForCar()
+        : ForTrailer(v.AxleCount ?? 2, v.SpareCount ?? 1);
 }
 
 public class AppDb : DbContext
@@ -72,11 +189,31 @@ public class AppDb : DbContext
     public DbSet<Departure> Departures => Set<Departure>();
     public DbSet<ReceivableItem> ReceivableItems => Set<ReceivableItem>();
     public DbSet<DepartureItem> DepartureItems => Set<DepartureItem>();
+    public DbSet<VehicleTire> VehicleTires => Set<VehicleTire>();
+    public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<DepartureItem>().HasKey(x => new { x.DepartureId, x.ReceivableItemId });
         b.Entity<Vehicle>().HasIndex(v => new { v.Kind, v.PlateNo }).IsUnique();
+        b.Entity<Vehicle>().HasIndex(v => v.Code);
+        b.Entity<VehicleTire>().HasIndex(t => new { t.VehicleId, t.Position }).IsUnique();
+        b.Entity<VehicleTire>()
+            .HasOne(t => t.Vehicle)
+            .WithMany(v => v.Tires)
+            .HasForeignKey(t => t.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.Entity<OdometerReading>()
+            .HasOne(r => r.Vehicle)
+            .WithMany(v => v.OdometerReadings)
+            .HasForeignKey(r => r.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.Entity<OdometerReading>().HasIndex(r => new { r.VehicleId, r.ReadingDate });
+        b.Entity<Departure>()
+            .HasOne(d => d.Trailer)
+            .WithMany()
+            .HasForeignKey(d => d.TrailerId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
 

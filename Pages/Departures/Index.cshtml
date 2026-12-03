@@ -1,26 +1,156 @@
 @page
 @model IndexModel
-@{ ViewData["Title"] = "سجل الخروج"; }
-<h1>سجل الخروج (@Model.Items.Count)</h1>
-<form method="get" class="filters">
-    <input name="Q" value="@Model.Q" placeholder="ابحث برقم المركبة أو اسم السواق" />
-    <button>بحث</button>
-    <a class="btn alt" asp-page="Index" asp-page-handler="Export">تصدير لـ Excel</a>
-</form>
-<table>
-    <thead><tr><th>#</th><th>التاريخ</th><th>النوع</th><th>الرقم</th><th>السواق</th><th>الحالة</th><th></th></tr></thead>
-    <tbody>
-    @foreach (var d in Model.Items)
+@{
+    ViewData["Title"] = "سجل التسليم والاستلام";
+    ViewData["ActiveNav"] = "departures";
+    var todayCount = Model.Items.Count(d => d.DepartedAt.Date == DateTime.Today);
+    var attention = Model.Items.Count(d => d.Condition is Condition.NeedsMaintenance or Condition.Damaged);
+    var withTrailer = Model.Items.Count(d => d.TrailerId != null);
+}
+<div class="page-head reveal">
+    <div>
+        <h1 class="page-title">سجل التسليم والاستلام <span class="count-pill">@Model.Items.Count</span></h1>
+        <p class="page-sub">كل حركات التسليم مرتبة من الأحدث للأقدم، مع إمكانية الطباعة والتصدير.</p>
+    </div>
+    <div class="actions">
+        <a class="btn teal" asp-page="/Departures/Create">
+            <partial name="_Icon" model="@("plus")" />
+            تسليم جديد
+        </a>
+        <a class="btn ghost" asp-page="Index" asp-page-handler="Export">
+            <partial name="_Icon" model="@("download")" />
+            تصدير Excel
+        </a>
+    </div>
+</div>
+
+<div class="quick-stats">
+    <div class="quick-stat reveal">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("clock")" /></span>
+        <div class="qs-body">
+            <b>@Model.Items.Count</b>
+            <small>إجمالي التسجيلات</small>
+        </div>
+    </div>
+    <div class="quick-stat reveal">
+        <span class="qs-icon blue"><partial name="_Icon" model="@("calendar")" /></span>
+        <div class="qs-body">
+            <b>@todayCount</b>
+            <small>تسليم النهاردة</small>
+        </div>
+    </div>
+    <div class="quick-stat reveal">
+        <span class="qs-icon orange"><partial name="_Icon" model="@("truck")" /></span>
+        <div class="qs-body">
+            <b>@withTrailer</b>
+            <small>تسليم بعربية ومقطورة</small>
+        </div>
+    </div>
+    <div class="quick-stat reveal">
+        <span class="qs-icon red"><partial name="_Icon" model="@("warning")" /></span>
+        <div class="qs-body">
+            <b>@attention</b>
+            <small>تحتاج متابعة</small>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="filters reveal">
+    <div class="search-box">
+        <partial name="_Icon" model="@("search")" />
+        <input name="Q" value="@Model.Q" placeholder="ابحث برقم المركبة أو اسم السواق..." autocomplete="off" />
+    </div>
+    <button class="btn">بحث</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q))
     {
-        <tr>
-            <td>@d.Id</td>
-            <td>@d.DepartedAt.ToString("yyyy-MM-dd HH:mm")</td>
-            <td>@Labels.Kind(d.Vehicle.Kind)</td>
-            <td>@d.Vehicle.PlateNo</td>
-            <td>@d.DriverName</td>
-            <td>@Labels.Cond(d.Condition)</td>
-            <td><a asp-page="Details" asp-route-id="@d.Id">عرض / طباعة</a></td>
-        </tr>
+        <a class="btn ghost" asp-page="Index">مسح البحث</a>
     }
-    </tbody>
-</table>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty">
+        <partial name="_Icon" model="@("clock")" />
+        <b>مفيش عمليات تسليم مطابقة</b>
+        <p>ابدأ بأول تسليم من زرار «تسليم جديد».</p>
+    </div>
+}
+else
+{
+    <div class="table-card reveal">
+        <div class="table-card-head">
+            <div>
+                <b>حركة التسليم</b>
+                <div><small>اضغط على رقم المركبة لعرض تفاصيلها الكاملة</small></div>
+            </div>
+            <span class="panel-chip">@Model.Items.Count تسجيل</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>التاريخ</th>
+                        <th>النوع</th>
+                        <th>المركبة</th>
+                        <th>المقطورة</th>
+                        <th>السواق</th>
+                        <th>الحالة</th>
+                        <th class="th-actions">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var d in Model.Items)
+                {
+                    <tr>
+                        <td class="muted">#@d.Id</td>
+                        <td>
+                            <span class="date-cell">
+                                <b>@d.DepartedAt.ToString("dd/MM/yyyy")</b>
+                                <small>@d.DepartedAt.ToString("HH:mm")</small>
+                            </span>
+                        </td>
+                        <td>
+                            <span class="chip">@Labels.Kind(d.Vehicle.Kind)</span>
+                        </td>
+                        <td>
+                            <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@d.VehicleId">
+                                <partial name="_Icon" model="@(d.Vehicle.Kind == VehicleKind.Car ? "car" : "truck")" />
+                                @d.Vehicle.PlateNo
+                            </a>
+                        </td>
+                        <td>
+                            @if (d.Trailer != null)
+                            {
+                                <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@d.TrailerId">
+                                    <partial name="_Icon" model="@("truck")" />
+                                    @d.Trailer.PlateNo
+                                </a>
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
+                        <td>@d.DriverName</td>
+                        <td><span class="badge badge-@Labels.CondClass(d.Condition)">@Labels.Cond(d.Condition)</span></td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="icon-btn" asp-page="Details" asp-route-id="@d.Id" title="عرض / طباعة">
+                                    <partial name="_Icon" model="@("print")" />
+                                </a>
+                                <form method="post" asp-page="Index" asp-page-handler="Delete" asp-route-id="@d.Id"
+                                      class="inline-form" data-confirm="هل تريد حذف عملية التسليم #@d.Id؟">
+                                    <button class="icon-btn danger" type="submit" title="حذف">
+                                        <partial name="_Icon" model="@("trash")" />
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

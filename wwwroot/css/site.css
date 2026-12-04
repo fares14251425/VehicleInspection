@@ -2813,6 +2813,85 @@ ul.error {
 }
 
 /* =========================================================
+   Login gate
+   ========================================================= */
+.login-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: radial-gradient(1000px 500px at 50% -10%, #0f766e22, transparent), var(--bg);
+}
+
+.login-wrap {
+    width: 100%;
+    max-width: 400px;
+}
+
+.login-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+.login-brand .brand-mark {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+}
+
+.login-brand b {
+    display: block;
+    font-size: .98rem;
+}
+
+.login-brand small {
+    display: block;
+    color: var(--muted);
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+
+.login-title {
+    margin: 6px 0 0;
+    font-size: 1.35rem;
+    font-weight: 900;
+}
+
+.login-sub {
+    margin: 0 0 4px;
+    color: var(--muted);
+    font-size: .86rem;
+    line-height: 1.6;
+}
+
+.login-foot {
+    margin: 2px 0 0;
+    text-align: center;
+    color: var(--soft);
+    font-size: .74rem;
+}
+
+.login-foot code {
+    font-size: .72rem;
+}
+
+/* =========================================================
    Print
    ========================================================= */
 @media print {

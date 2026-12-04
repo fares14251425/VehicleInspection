@@ -142,6 +142,32 @@ internal static class Program
 
         app.UseStaticFiles();
         app.UseRouting();
+
+        // بوابة كلمة السر: كل الصفحات محتاجة دخول ما عدا صفحة الدخول والملفات الثابتة.
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path;
+            if (path.StartsWithSegments("/Login") ||
+                path.StartsWithSegments("/css") ||
+                path.StartsWithSegments("/js") ||
+                path.StartsWithSegments("/favicon.ico") ||
+                path.StartsWithSegments("/favicon.svg") ||
+                path.StartsWithSegments("/_framework"))
+            {
+                await next();
+                return;
+            }
+
+            if (!AppAuth.IsSignedIn(context))
+            {
+                var returnUrl = context.Request.Path + context.Request.QueryString;
+                context.Response.Redirect($"/Login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+                return;
+            }
+
+            await next();
+        });
+
         app.MapRazorPages();
         return app;
     }

@@ -1,0 +1,52 @@
+@page
+@model LoginModel
+@{
+    Layout = null;
+    ViewData["Title"] = "دخول البرنامج";
+}
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1220" />
+    <title>دخول - فحص المركبات</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="login-body">
+    <div class="login-wrap">
+        <form method="post" class="login-card">
+            <div class="login-brand">
+                <span class="brand-mark"><partial name="_Icon" model="@("truck")" /></span>
+                <div>
+                    <b>فحص المركبات</b>
+                    <small>Fleet Control</small>
+                </div>
+            </div>
+
+            <h1 class="login-title">البرنامج مقفول</h1>
+            <p class="login-sub">اكتب كلمة سر البرنامج عشان تدخل نظام الفحص والتسليم.</p>
+
+            <label class="field">
+                <span>كلمة السر</span>
+                <input asp-for="Password" type="password" inputmode="numeric" autocomplete="off"
+                       dir="ltr" autofocus placeholder="••••" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </label>
+
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <button class="btn teal" type="submit" style="width:100%;">
+                <partial name="_Icon" model="@("shield")" />
+                دخول
+            </button>
+
+            <p class="login-foot">الإصدار 1.0 · يعمل محليًا والبيانات في <code>inspection.db</code></p>
+        </form>
+    </div>
+</body>
+</html>

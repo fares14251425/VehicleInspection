@@ -137,6 +137,18 @@ internal static class Program
                 """);
             db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_OdometerReadings_VehicleId_ReadingDate\" ON \"OdometerReadings\" (\"VehicleId\", \"ReadingDate\");");
 
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "VehiclePairs" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_VehiclePairs" PRIMARY KEY AUTOINCREMENT,
+                    "CarId" INTEGER NOT NULL,
+                    "TrailerId" INTEGER NOT NULL,
+                    CONSTRAINT "FK_VehiclePairs_Vehicles_CarId" FOREIGN KEY ("CarId") REFERENCES "Vehicles" ("Id") ON DELETE CASCADE,
+                    CONSTRAINT "FK_VehiclePairs_Vehicles_TrailerId" FOREIGN KEY ("TrailerId") REFERENCES "Vehicles" ("Id") ON DELETE CASCADE
+                );
+                """);
+            db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_VehiclePairs_CarId\" ON \"VehiclePairs\" (\"CarId\");");
+            db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_VehiclePairs_TrailerId\" ON \"VehiclePairs\" (\"TrailerId\");");
+
             Seed.Run(db);
         }
 

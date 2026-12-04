@@ -1,0 +1,215 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "الكاوتش";
+    ViewData["ActiveNav"] = "tires";
+    var kindText = Model.Kind == (int)VehicleKind.Car ? "السيارات"
+        : Model.Kind == (int)VehicleKind.Trailer ? "المقطورات" : "الكل";
+}
+<div class="page-head no-print reveal">
+    <div>
+        <h1 class="page-title">الكاوتش <span class="count-pill">@Model.Rows.Count</span></h1>
+        <p class="page-sub">
+            كل العجل في الأسطول (@kindText) — سريل الكاوتش، كود العربية، وكود المقطورة اللي بتمشي معاها.
+        </p>
+    </div>
+    <div class="actions">
+        <button class="btn ghost" type="button" onclick="window.print()">
+            <partial name="_Icon" model="@("print")" />
+            طباعة
+        </button>
+        <a class="btn ghost" asp-page="/Vehicles/Cars">
+            <partial name="_Icon" model="@("car")" />
+            السيارات
+        </a>
+    </div>
+</div>
+
+<div class="quick-stats reveal">
+    <div class="quick-stat">
+        <span class="qs-icon blue"><partial name="_Icon" model="@("tire")" /></span>
+        <div class="qs-body">
+            <b>@Model.Rows.Count</b>
+            <small>إطار في القائمة</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("check")" /></span>
+        <div class="qs-body">
+            <b>@Model.WithSerial</b>
+            <small>عليهم سريل مسجل</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon orange"><partial name="_Icon" model="@("car")" /></span>
+        <div class="qs-body">
+            <b>@Model.Cars</b>
+            <small>عربيات في القائمة</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon amber"><partial name="_Icon" model="@("truck")" /></span>
+        <div class="qs-body">
+            <b>@Model.Trailers</b>
+            <small>مقطورات في القائمة</small>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="filters no-print reveal">
+    <div class="search-box">
+        <partial name="_Icon" model="@("search")" />
+        <input name="Q" value="@Model.Q" placeholder="ابحث بالسريل أو كود العربية أو المقطورة..." autocomplete="off" />
+    </div>
+    <label class="field" style="min-width:150px;">
+        <select name="Kind">
+            <option value="1" selected="@(Model.Kind == (int)VehicleKind.Car)">كاوتش السيارات</option>
+            <option value="2" selected="@(Model.Kind == (int)VehicleKind.Trailer)">كاوتش المقطورات</option>
+            <option value="0" selected="@(Model.Kind == 0)">الكل</option>
+        </select>
+    </label>
+    <button class="btn">بحث</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q) || Model.Kind != (int)VehicleKind.Car)
+    {
+        <a class="btn ghost" asp-page="Index" asp-route-kind="1">مسح الفلتر</a>
+    }
+</form>
+
+<form method="post" asp-page-handler="Save" class="table-card reveal">
+    <input type="hidden" name="Kind" value="@Model.Kind" />
+    <input type="hidden" name="Q" value="@Model.Q" />
+
+    <div class="table-card-head">
+        <div>
+            <b>سريلات الكاوتش</b>
+            <div><small>رقم السريل مقفول — بيتعدل بس بكلمة السر 1425، وباقي البيانات من صفحة العربية.</small></div>
+        </div>
+        <div class="lock-bar" style="margin:0;border:0;background:transparent;padding:0;">
+            <label class="field" style="min-width:170px;gap:4px;">
+                <span>كلمة السر</span>
+                <input id="serialPassword" name="Password" type="password" inputmode="numeric"
+                       autocomplete="off" placeholder="••••" dir="ltr" />
+            </label>
+            <span class="lock-state" id="lockState">مقفول — السريل مش بيتعدل</span>
+        </div>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty" style="border:0;border-radius:0;">
+            <partial name="_Icon" model="@("tire")" />
+            <b>مفيش كاوتش مطابق</b>
+            <p>جرّب رقم سريل مختلف أو امسح البحث.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>رقم السريل</th>
+                        <th>الموقع</th>
+                        <th>العربية</th>
+                        <th>المقطورة</th>
+                        <th>آخر تحديث</th>
+                        <th class="th-actions no-print">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var r = Model.Rows[i];
+                    var tire = r.Tire;
+                    <tr>
+                        <td>
+                            <input type="hidden" name="Tires[@i].Id" value="@tire.Id" />
+                            <input class="serial-input serial-locked" name="Tires[@i].SerialNo" value="@tire.SerialNo"
+                                   data-serial="@tire.SerialNo" placeholder="—" dir="ltr"
+                                   style="max-width:200px;" readonly />
+                        </td>
+                        <td>
+                            <span class="tire-pos">@tire.Position</span>
+                            <small class="tire-pos-label">@tire.PositionLabel</small>
+                        </td>
+                        <td>
+                            @if (r.Car == null)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@r.Car.Id">
+                                    <partial name="_Icon" model="@("car")" />
+                                    @r.Car.Code
+                                </a>
+                                <small class="muted" style="display:block;">@r.Car.PlateNo</small>
+                            }
+                        </td>
+                        <td>
+                            @if (r.Trailer == null)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@r.Trailer.Id">
+                                    <partial name="_Icon" model="@("truck")" />
+                                    @r.Trailer.Code
+                                </a>
+                                <small class="muted" style="display:block;">@r.Trailer.PlateNo</small>
+                            }
+                        </td>
+                        <td class="muted" style="white-space:nowrap;">@(tire.UpdatedAt?.ToString("dd/MM/yyyy") ?? "—")</td>
+                        <td class="no-print">
+                            <a class="icon-btn" asp-page="/Vehicles/Tires" asp-route-id="@tire.VehicleId" title="كارت كاوتش المركبة">
+                                <partial name="_Icon" model="@("edit")" />
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-card-head" style="border-top:1px solid var(--line);border-bottom:0;">
+            <div><small>السريل بيتحفظ على الإطار نفسه، والماركة والمقاس من صفحة كاوتش كل مركبة.</small></div>
+            <button class="btn teal no-print" type="submit">
+                <partial name="_Icon" model="@("check")" />
+                حفظ السريلات
+            </button>
+        </div>
+    }
+</form>
+
+<script>
+    (function () {
+        const pass = document.getElementById('serialPassword');
+        const state = document.getElementById('lockState');
+        const serials = Array.from(document.querySelectorAll('input.serial-input'));
+        if (!pass) return;
+
+        function apply() {
+            const open = pass.value.trim() === '1425';
+
+            serials.forEach(input => {
+                if (open) {
+                    input.removeAttribute('readonly');
+                    input.classList.remove('serial-locked');
+                } else {
+                    input.setAttribute('readonly', 'readonly');
+                    input.classList.add('serial-locked');
+                    input.value = input.dataset.serial || '';
+                }
+            });
+
+            if (state) {
+                state.textContent = open ? 'مفتوح — تقدر تعدّل السريل دلوقتي' : 'مقفول — السريل مش بيتعدل';
+                state.classList.toggle('open', open);
+            }
+        }
+
+        pass.addEventListener('input', apply);
+        apply();
+    })();
+</script>

@@ -99,6 +99,16 @@ public class Departure
     public List<DepartureItem> Items { get; set; } = new();
 }
 
+/// <summary>ربط العربية بالمقطورة اللي بتتحرك معاها.</summary>
+public class VehiclePair
+{
+    public int Id { get; set; }
+    public int CarId { get; set; }
+    public Vehicle Car { get; set; } = null!;
+    public int TrailerId { get; set; }
+    public Vehicle Trailer { get; set; } = null!;
+}
+
 public class ReceivableItem
 {
     public int Id { get; set; }
@@ -196,6 +206,7 @@ public class AppDb : DbContext
     public DbSet<DepartureItem> DepartureItems => Set<DepartureItem>();
     public DbSet<VehicleTire> VehicleTires => Set<VehicleTire>();
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
+    public DbSet<VehiclePair> VehiclePairs => Set<VehiclePair>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -214,6 +225,18 @@ public class AppDb : DbContext
             .HasForeignKey(r => r.VehicleId)
             .OnDelete(DeleteBehavior.Cascade);
         b.Entity<OdometerReading>().HasIndex(r => new { r.VehicleId, r.ReadingDate });
+        b.Entity<VehiclePair>().HasIndex(p => p.CarId).IsUnique();
+        b.Entity<VehiclePair>().HasIndex(p => p.TrailerId);
+        b.Entity<VehiclePair>()
+            .HasOne(p => p.Car)
+            .WithMany()
+            .HasForeignKey(p => p.CarId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.Entity<VehiclePair>()
+            .HasOne(p => p.Trailer)
+            .WithMany()
+            .HasForeignKey(p => p.TrailerId)
+            .OnDelete(DeleteBehavior.Cascade);
         b.Entity<Departure>()
             .HasOne(d => d.Trailer)
             .WithMany()

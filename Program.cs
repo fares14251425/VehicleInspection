@@ -149,6 +149,26 @@ internal static class Program
             db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_VehiclePairs_CarId\" ON \"VehiclePairs\" (\"CarId\");");
             db.Database.ExecuteSqlRaw("CREATE INDEX IF NOT EXISTS \"IX_VehiclePairs_TrailerId\" ON \"VehiclePairs\" (\"TrailerId\");");
 
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "Drivers" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_Drivers" PRIMARY KEY AUTOINCREMENT,
+                    "Name" TEXT NOT NULL,
+                    "Phone" TEXT NULL
+                );
+                """);
+            db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_Drivers_Name\" ON \"Drivers\" (\"Name\");");
+
+            db.Database.ExecuteSqlRaw("""
+                CREATE TABLE IF NOT EXISTS "DriverVehicles" (
+                    "Id" INTEGER NOT NULL CONSTRAINT "PK_DriverVehicles" PRIMARY KEY AUTOINCREMENT,
+                    "DriverId" INTEGER NOT NULL,
+                    "VehicleId" INTEGER NOT NULL,
+                    CONSTRAINT "FK_DriverVehicles_Drivers_DriverId" FOREIGN KEY ("DriverId") REFERENCES "Drivers" ("Id") ON DELETE CASCADE,
+                    CONSTRAINT "FK_DriverVehicles_Vehicles_VehicleId" FOREIGN KEY ("VehicleId") REFERENCES "Vehicles" ("Id") ON DELETE CASCADE
+                );
+                """);
+            db.Database.ExecuteSqlRaw("CREATE UNIQUE INDEX IF NOT EXISTS \"IX_DriverVehicles_DriverId_VehicleId\" ON \"DriverVehicles\" (\"DriverId\", \"VehicleId\");");
+
             Seed.Run(db);
         }
 

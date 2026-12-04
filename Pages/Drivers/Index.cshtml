@@ -88,7 +88,7 @@
                 <thead>
                     <tr>
                         <th>السواق</th>
-                        <th>العربية اللي معاه</th>
+                        <th>العربيات اللي معاه</th>
                         <th>عدد التسليمات</th>
                         <th>آخر تسليم</th>
                         <th>رقم التليفون</th>
@@ -108,28 +108,23 @@
                             }
                         </td>
                         <td>
-                            @if (current == null)
+                            @if (r.Cars.Count == 0)
                             {
-                                <span class="muted">مفيش عربية (مقطورة بس)</span>
+                                <span class="muted">—</span>
                             }
                             else
                             {
-                                <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@current.Id">
-                                    <partial name="_Icon" model="@(current.Kind == VehicleKind.Car ? "car" : "truck")" />
-                                    @current.PlateNo
-                                </a>
-                                @if (!string.IsNullOrWhiteSpace(current.Code))
+                                @foreach (var car in r.Cars.Take(3))
                                 {
-                                    <span class="vehicle-code" dir="ltr">@current.Code</span>
+                                    <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@car.Id" style="margin-inline-end:6px;">
+                                        <partial name="_Icon" model="@("car")" />
+                                        @(car.Code ?? car.PlateNo)
+                                    </a>
                                 }
-                            }
-                            @if (r.Cars.Count > 0)
-                            {
-                                <div>
-                                    <small class="muted" dir="ltr" title="@r.CarsText">
-                                        @string.Join(" · ", r.Cars.Take(3).Select(c => c.PlateNo))@(r.Cars.Count > 3 ? " …" : "")
-                                    </small>
-                                </div>
+                                @if (r.Cars.Count > 3)
+                                {
+                                    <small class="muted" title="@r.CarsText">+@(r.Cars.Count - 3)</small>
+                                }
                             }
                         </td>
                         <td><b>@r.Count</b></td>

@@ -99,6 +99,37 @@ public class Departure
     public List<DepartureItem> Items { get; set; } = new();
 }
 
+/// <summary>سواق وأرقام تليفونه، مستقل عن سجلات التسليم وبيربطه بالعربيات اللي بيسوقها.</summary>
+public class Driver
+{
+    public int Id { get; set; }
+
+    [Required(ErrorMessage = "اكتب اسم السواق"), MaxLength(120)]
+    public string Name { get; set; } = "";
+
+    /// <summary>رقم أو رقمين تليفون مفصولين بـ « - ».</summary>
+    [MaxLength(60)]
+    public string? Phone { get; set; }
+
+    [ValidateNever]
+    public List<DriverVehicle> Cars { get; set; } = new();
+}
+
+/// <summary>ربط السواق بالعربيات اللي بيسوقها.</summary>
+public class DriverVehicle
+{
+    public int Id { get; set; }
+    public int DriverId { get; set; }
+
+    [ValidateNever]
+    public Driver Driver { get; set; } = null!;
+
+    public int VehicleId { get; set; }
+
+    [ValidateNever]
+    public Vehicle Vehicle { get; set; } = null!;
+}
+
 /// <summary>ربط العربية بالمقطورة اللي بتتحرك معاها.</summary>
 public class VehiclePair
 {
@@ -207,6 +238,8 @@ public class AppDb : DbContext
     public DbSet<VehicleTire> VehicleTires => Set<VehicleTire>();
     public DbSet<OdometerReading> OdometerReadings => Set<OdometerReading>();
     public DbSet<VehiclePair> VehiclePairs => Set<VehiclePair>();
+    public DbSet<Driver> Drivers => Set<Driver>();
+    public DbSet<DriverVehicle> DriverVehicles => Set<DriverVehicle>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -225,6 +258,18 @@ public class AppDb : DbContext
             .HasForeignKey(r => r.VehicleId)
             .OnDelete(DeleteBehavior.Cascade);
         b.Entity<OdometerReading>().HasIndex(r => new { r.VehicleId, r.ReadingDate });
+        b.Entity<Driver>().HasIndex(d => d.Name).IsUnique();
+        b.Entity<DriverVehicle>().HasIndex(x => new { x.DriverId, x.VehicleId }).IsUnique();
+        b.Entity<DriverVehicle>()
+            .HasOne(x => x.Driver)
+            .WithMany(d => d.Cars)
+            .HasForeignKey(x => x.DriverId)
+            .OnDelete(DeleteBehavior.Cascade);
+        b.Entity<DriverVehicle>()
+            .HasOne(x => x.Vehicle)
+            .WithMany()
+            .HasForeignKey(x => x.VehicleId)
+            .OnDelete(DeleteBehavior.Cascade);
         b.Entity<VehiclePair>().HasIndex(p => p.CarId).IsUnique();
         b.Entity<VehiclePair>().HasIndex(p => p.TrailerId);
         b.Entity<VehiclePair>()

@@ -119,46 +119,49 @@ public class IndexModel : PageModel
         Kind = kind;
         await LoadAsync();
 
-        var sb = new StringBuilder();
-        sb.AppendLine("النوع,الكود,اللوحة,آخر قراءة,تاريخ آخر قراءة,القراءة السابقة,المعدلة (كم),عدد الأيام,المعدل اليومي (كم),عدد القراءات,ملاحظة");
+        // نفس تصميم ملف العدادات: كود السيارة في الأول، والتواريخ في الأعمدة، وقراءة كل تاريخ في خانتها.
+        var dates = Rows
+            .SelectMany(r => r.Vehicle.OdometerReadings.Select(x => x.ReadingDate.Date))
+            .Distinct()
+            .OrderBy(d => d)
+            .ToList();
+
+        var cells = new List<Xlsx.Cell>
+        {
+            new(1, 1, "كود السياره", null, Xlsx.StyleHeader)
+        };
+
+        for (var i = 0; i < dates.Count; i++)
+            cells.Add(new Xlsx.Cell(1, i + 2, dates[i].ToString("dd/MM/yyyy"), null, Xlsx.StyleHeader));
+
+        var row = 2;
+        var next = 0;
         foreach (var r in Rows)
         {
-            var cols = new[]
+            var vehicleLabel = string.IsNullOrWhiteSpace(r.Vehicle.Code)
+                ? r.Vehicle.PlateNo
+                : $"{r.Vehicle.Code}   {r.Vehicle.PlateNo}";
+
+            cells.Add(new Xlsx.Cell(row, 1, vehicleLabel, null, Xlsx.StyleVehicle));
+
+            var byDate = r.Vehicle.OdometerReadings
+                .GroupBy(x => x.ReadingDate.Date)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Id).First().Value);
+
+            for (var i = 0; i < dates.Count; i++)
             {
-                Labels.Kind(r.Vehicle.Kind),
-                r.Vehicle.Code,
-                r.Vehicle.PlateNo,
-                r.Latest?.Value.ToString("N0"),
-                r.Latest?.ReadingDate.ToString("yyyy-MM-dd"),
-                r.Previous?.Value.ToString("N0"),
-                r.Diff?.ToString("N0"),
-                r.Days?.ToString(),
-                r.PerDay?.ToString("N0"),
-                r.Count.ToString(),
-                r.Latest?.Note
-            };
-            sb.AppendLine(string.Join(",", cols.Select(Escape)));
+                if (!byDate.TryGetValue(dates[i], out var value)) continue;
+                cells.Add(new Xlsx.Cell(row, i + 2, null, value, Xlsx.DataStyle(next++)));
+            }
+
+            row++;
         }
 
-        if (Averaged > 0)
-        {
-            var total = new[]
-            {
-                "الإجمالي", "", "", "", "", "",
-                TotalDiff.ToString("N0"), "",
-                AverageDiff?.ToString("N0"),
-                WithReadings.ToString(),
-                $"متوسط المعدلة لـ {Averaged} مركبة"
-            };
-            sb.AppendLine(string.Join(",", total.Select(Escape)));
-        }
-
-        var encoding = new UTF8Encoding(true);
-        var bytes = encoding.GetPreamble().Concat(encoding.GetBytes(sb.ToString())).ToArray();
-        return File(bytes, "text/csv; charset=utf-8", $"odometers-{DateTime.Today:yyyy-MM-dd}.csv");
+        var bytes = Xlsx.Build("العدادات", cells, dates.Count + 1);
+        return File(bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            $"odometers-{DateTime.Today:yyyy-MM-dd}.xlsx");
     }
-
-    private static string Escape(string? value) => "\"" + (value ?? "").Replace("\"", "\"\"") + "\"";
 
     private async Task LoadAsync()
     {

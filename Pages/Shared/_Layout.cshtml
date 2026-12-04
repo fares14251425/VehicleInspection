@@ -50,6 +50,10 @@
                     <span class="nav-icon"><partial name="_Icon" model="@("clock")" /></span>
                     <span>سجل التسليم والاستلام</span>
                 </a>
+                <a class="@NavClass("drivers", "/Drivers/Index")" asp-page="/Drivers/Index">
+                    <span class="nav-icon"><partial name="_Icon" model="@("user")" /></span>
+                    <span>السواقين</span>
+                </a>
 
                 <span class="nav-section">الأسطول</span>
                 <a class="@NavClass("cars", "/Vehicles/Cars", "/Vehicles/Details")" asp-page="/Vehicles/Cars">
@@ -59,6 +63,10 @@
                 <a class="@NavClass("trailers", "/Vehicles/Trailers")" asp-page="/Vehicles/Trailers">
                     <span class="nav-icon"><partial name="_Icon" model="@("truck")" /></span>
                     <span>المقطورات</span>
+                </a>
+                <a class="@NavClass("odometers", "/Odometer/Index")" asp-page="/Odometer/Index">
+                    <span class="nav-icon"><partial name="_Icon" model="@("gauge")" /></span>
+                    <span>العدادات</span>
                 </a>
                 <a class="@NavClass("print", "/Print/Inspection")" asp-page="/Print/Inspection">
                     <span class="nav-icon"><partial name="_Icon" model="@("print")" /></span>

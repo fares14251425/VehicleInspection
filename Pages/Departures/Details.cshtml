@@ -67,6 +67,10 @@
                 <b>@Model.D.DriverName</b>
             </div>
             <div class="permit-cell">
+                <span>تليفون السواق</span>
+                <b dir="ltr">@(string.IsNullOrWhiteSpace(Model.D.DriverPhone) ? "—" : Model.D.DriverPhone)</b>
+            </div>
+            <div class="permit-cell">
                 <span>تاريخ ووقت التسليم</span>
                 <b>@Model.D.DepartedAt.ToString("yyyy-MM-dd HH:mm")</b>
             </div>

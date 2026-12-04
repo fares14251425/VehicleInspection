@@ -84,6 +84,11 @@ public class Departure
     public Vehicle? Trailer { get; set; }
 
     public string DriverName { get; set; } = "";
+
+    /// <summary>رقم تليفون السواق، بيتسجل مع كل تسليم وبيظهر في شاشة السواقين.</summary>
+    [MaxLength(30)]
+    public string? DriverPhone { get; set; }
+
     public DateTime DepartedAt { get; set; }
     public Condition Condition { get; set; }
     public string? ConditionNotes { get; set; }

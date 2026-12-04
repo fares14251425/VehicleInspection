@@ -1,0 +1,226 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "العدادات";
+    ViewData["ActiveNav"] = "odometers";
+    var kindText = Model.Kind == (int)VehicleKind.Car ? "السيارات"
+        : Model.Kind == (int)VehicleKind.Trailer ? "المقطورات" : "الكل";
+}
+<div class="page-head no-print reveal">
+    <div>
+        <h1 class="page-title">العدادات <span class="count-pill">@Model.Rows.Count</span></h1>
+        <p class="page-sub">
+            قراءة العدّاد لكل @kindText — اكتب القراءة الجديدة والمعدلة بتتحسب لوحدها قبل الحفظ.
+        </p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page-handler="Export" asp-route-kind="@Model.Kind" asp-route-q="@Model.Q">
+            <partial name="_Icon" model="@("download")" />
+            تصدير Excel
+        </a>
+        <button class="btn ghost" type="button" onclick="window.print()">
+            <partial name="_Icon" model="@("print")" />
+            طباعة
+        </button>
+    </div>
+</div>
+
+<div class="quick-stats reveal">
+    <div class="quick-stat">
+        <span class="qs-icon blue"><partial name="_Icon" model="@("car")" /></span>
+        <div class="qs-body">
+            <b>@Model.Rows.Count</b>
+            <small>مركبات في القائمة</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("gauge")" /></span>
+        <div class="qs-body">
+            <b>@Model.WithReadings</b>
+            <small>عليها قراءات مسجلة</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon orange"><partial name="_Icon" model="@("chart")" /></span>
+        <div class="qs-body">
+            <b id="odoTotal">@Model.TotalDiff.ToString("N0")</b>
+            <small>إجمالي المعدلة (كم)</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("check")" /></span>
+        <div class="qs-body">
+            <b id="odoAvg">@(Model.AverageDiff == null ? "—" : Model.AverageDiff.Value.ToString("N0"))</b>
+            <small>متوسط المعدلة لكل مركبة</small>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="filters no-print reveal">
+    <div class="search-box">
+        <partial name="_Icon" model="@("search")" />
+        <input name="Q" value="@Model.Q" placeholder="ابحث باللوحة أو الكود (TR14)..." autocomplete="off" />
+    </div>
+    <label class="field" style="min-width:150px;">
+        <select name="Kind">
+            <option value="1" selected="@(Model.Kind == (int)VehicleKind.Car)">السيارات</option>
+            <option value="2" selected="@(Model.Kind == (int)VehicleKind.Trailer)">المقطورات</option>
+            <option value="0" selected="@(Model.Kind == 0)">الكل</option>
+        </select>
+    </label>
+    <button class="btn">بحث</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q) || Model.Kind != (int)VehicleKind.Car)
+    {
+        <a class="btn ghost" asp-page="Index" asp-route-kind="1">مسح الفلتر</a>
+    }
+</form>
+
+<form method="post" asp-page-handler="Save" class="table-card reveal">
+    <input type="hidden" name="Kind" value="@Model.Kind" />
+    <input type="hidden" name="Q" value="@Model.Q" />
+    <div class="table-card-head">
+        <div>
+            <b>قراءة العدّاد لكل مركبة</b>
+            <div><small>اكتب القراءة الجديدة، والمعدلة تتحسب لوحدها من آخر قراءة محفوظة.</small></div>
+        </div>
+        <div class="actions" style="gap:8px;">
+            <label class="field" style="min-width:160px;">
+                <span>تاريخ القراءة</span>
+                <input type="date" name="ReadingDate" value="@Model.ReadingDate.ToString("yyyy-MM-dd")" />
+            </label>
+            <label class="field" style="min-width:190px;">
+                <span>ملاحظة (اختياري)</span>
+                <input name="Note" value="@Model.Note" placeholder="مثال: نهاية الوردية" />
+            </label>
+        </div>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty" style="border:0;border-radius:0;">
+            <partial name="_Icon" model="@("search")" />
+            <b>مفيش مركبات مطابقة</b>
+            <p>جرّب رقم لوحة مختلف أو امسح البحث.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>المركبة</th>
+                        <th>آخر قراءة</th>
+                        <th>القراءة السابقة</th>
+                        <th>المعدلة</th>
+                        <th>معدل يومي</th>
+                        <th>القراءات</th>
+                        <th>قراءة جديدة (كم)</th>
+                        <th>المعدلة الجديدة</th>
+                        <th class="th-actions no-print">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    var v = r.Vehicle;
+                    <tr>
+                        <td>
+                            <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@v.Id">
+                                <partial name="_Icon" model="@(v.Kind == VehicleKind.Car ? "car" : "truck")" />
+                                @v.PlateNo
+                            </a>
+                            @if (!string.IsNullOrWhiteSpace(v.Code))
+                            {
+                                <span class="vehicle-code" dir="ltr">@v.Code</span>
+                            }
+                        </td>
+                        <td>
+                            @if (r.Latest == null)
+                            {
+                                <span class="muted">مافيش قراءات</span>
+                            }
+                            else
+                            {
+                                <span class="date-cell">
+                                    <b>@r.Latest.Value.ToString("N0")</b>
+                                    <small>@r.Latest.ReadingDate.ToString("dd/MM/yyyy")</small>
+                                </span>
+                            }
+                        </td>
+                        <td>@(r.Previous == null ? "—" : r.Previous.Value.ToString("N0"))</td>
+                        <td>@(r.Diff == null ? "—" : r.Diff.Value.ToString("N0"))</td>
+                        <td>@(r.PerDay == null ? "—" : r.PerDay.Value.ToString("N0"))</td>
+                        <td><b>@r.Count</b></td>
+                        <td>
+                            <label class="field" style="gap:0;">
+                                <input class="odo-new" type="number" min="0" step="1" inputmode="numeric" dir="ltr"
+                                       name="Values[@(v.Id)]" data-id="@v.Id"
+                                       data-prev="@(r.Latest?.Value ?? 0)"
+                                       placeholder="@(r.Latest == null ? "أول قراءة" : r.Latest.Value.ToString("N0"))" />
+                            </label>
+                        </td>
+                        <td>
+                            <b data-out="@v.Id">—</b>
+                            <small class="muted">كم</small>
+                        </td>
+                        <td class="no-print">
+                            <a class="icon-btn" asp-page="/Vehicles/Odometer" asp-route-id="@v.Id" title="سجل قراءات المركبة دي">
+                                <partial name="_Icon" model="@("gauge")" />
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        <div class="table-card-head" style="border-top:1px solid var(--line);border-bottom:0;">
+            <div>
+                <small>القراءات اللي بعتها هتتحفظ على تاريخ @Model.ReadingDate.ToString("dd/MM/yyyy") — ولو فيه قراءة قديمة بنفس التاريخ بتتحدّث.</small>
+            </div>
+            <button class="btn teal no-print" type="submit">
+                <partial name="_Icon" model="@("check")" />
+                حفظ كل القراءات
+            </button>
+        </div>
+    }
+</form>
+
+<script>
+    (function () {
+        const boxes = Array.from(document.querySelectorAll('input.odo-new'));
+        const totalOut = document.getElementById('odoTotal');
+        const avgOut = document.getElementById('odoAvg');
+
+        const fmt = n => Math.round(Math.abs(n)).toLocaleString('en-US').replace(/,/g, ',');
+
+        function recalc() {
+            let total = 0, count = 0;
+            boxes.forEach(box => {
+                const prev = parseInt(box.dataset.prev, 10) || 0;
+                const value = parseInt(box.value, 10);
+                const out = document.querySelector('[data-out="' + box.dataset.id + '"]');
+                const ok = !isNaN(value) && value > 0 && prev > 0;
+
+                if (out) {
+                    if (!ok) {
+                        out.textContent = '—';
+                        out.style.color = '';
+                    } else {
+                        const diff = value - prev;
+                        out.textContent = (diff < 0 ? '−' : '') + fmt(diff);
+                        out.style.color = diff < 0 ? '#dc2626' : '#0f766e';
+                    }
+                }
+
+                if (ok) { total += value - prev; count++; }
+            });
+
+            if (totalOut) totalOut.textContent = fmt(total);
+            if (avgOut) avgOut.textContent = count === 0 ? '—' : fmt(total / count);
+        }
+
+        boxes.forEach(box => box.addEventListener('input', recalc));
+        recalc();
+    })();
+</script>

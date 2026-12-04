@@ -20,6 +20,9 @@ public class CreateModel : PageModel
         [Required(ErrorMessage = "اكتب اسم السواق")]
         public string DriverName { get; set; } = "";
 
+        [MaxLength(30, ErrorMessage = "رقم التليفون طويل أوي")]
+        public string? DriverPhone { get; set; }
+
         public DateTime DepartedAt { get; set; } = DateTime.Now;
         public Condition Condition { get; set; } = Condition.Good;
         public string? ConditionNotes { get; set; }
@@ -77,6 +80,7 @@ public class CreateModel : PageModel
             VehicleId = Input.VehicleId!.Value,
             TrailerId = Input.TrailerId,
             DriverName = Input.DriverName.Trim(),
+            DriverPhone = Clean(Input.DriverPhone),
             DepartedAt = Input.DepartedAt,
             Condition = Input.Condition,
             ConditionNotes = Input.ConditionNotes,
@@ -92,6 +96,9 @@ public class CreateModel : PageModel
         await _db.SaveChangesAsync();
         return RedirectToPage("Details", new { id = d.Id });
     }
+
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task LoadAsync()
     {

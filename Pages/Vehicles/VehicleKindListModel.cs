@@ -18,7 +18,10 @@ public abstract class VehicleKindListModel : PageModel
 
     public async Task OnGetAsync()
     {
-        var q = _db.Vehicles.Include(v => v.Departures).Where(v => v.Kind == Kind);
+        var q = _db.Vehicles
+            .Include(v => v.Departures)
+            .Include(v => v.OdometerReadings)
+            .Where(v => v.Kind == Kind);
         if (!string.IsNullOrWhiteSpace(Q))
         {
             var term = Q.Trim();

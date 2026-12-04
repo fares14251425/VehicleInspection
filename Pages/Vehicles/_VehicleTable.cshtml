@@ -25,6 +25,7 @@ else
                         <th>مرات التسليم</th>
                         <th>آخر حالة</th>
                         <th>آخر تسليم</th>
+                        <th>العدّاد</th>
                         <th class="th-actions">الإجراءات</th>
                     </tr>
                 </thead>
@@ -32,6 +33,10 @@ else
                 @foreach (var v in Model)
                 {
                     var last = v.Departures.OrderByDescending(d => d.DepartedAt).FirstOrDefault();
+                    var odoAll = v.OdometerReadings.OrderByDescending(r => r.ReadingDate).ThenByDescending(r => r.Id).ToList();
+                    var odo = odoAll.FirstOrDefault();
+                    var odoPrev = odoAll.Skip(1).FirstOrDefault();
+                    var odoDiff = odo != null && odoPrev != null ? odo.Value - odoPrev.Value : (long?)null;
                     <tr>
                         <td>
                             <a class="plate" asp-page="Details" asp-route-id="@v.Id">
@@ -64,6 +69,19 @@ else
                                 <span class="date-cell">
                                     <b>@last.DepartedAt.ToString("dd/MM/yyyy")</b>
                                     <small>@last.DepartedAt.ToString("HH:mm")</small>
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            @if (odo == null)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <span class="date-cell">
+                                    <b>@odo.Value.ToString("N0")</b>
+                                    <small>@(odoDiff == null ? odo.ReadingDate.ToString("dd/MM/yyyy") : $"{odoDiff.Value:N0} كم · {odo.ReadingDate:dd/MM/yyyy}")</small>
                                 </span>
                             }
                         </td>

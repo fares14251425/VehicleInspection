@@ -1,0 +1,183 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "السواقين";
+    ViewData["ActiveNav"] = "drivers";
+}
+<div class="page-head no-print reveal">
+    <div>
+        <h1 class="page-title">السواقين <span class="count-pill">@Model.Rows.Count</span></h1>
+        <p class="page-sub">رقم تليفون كل سواق، والعربية اللي بيسوقها.</p>
+    </div>
+    <div class="actions">
+        <a class="btn ghost" asp-page-handler="Export" asp-route-q="@Model.Q">
+            <partial name="_Icon" model="@("download")" />
+            تصدير Excel
+        </a>
+        <button class="btn ghost" type="button" onclick="window.print()">
+            <partial name="_Icon" model="@("print")" />
+            طباعة
+        </button>
+    </div>
+</div>
+
+<div class="quick-stats reveal">
+    <div class="quick-stat">
+        <span class="qs-icon blue"><partial name="_Icon" model="@("user")" /></span>
+        <div class="qs-body">
+            <b>@Model.Rows.Count</b>
+            <small>سواقين مسجلين</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon teal"><partial name="_Icon" model="@("phone")" /></span>
+        <div class="qs-body">
+            <b>@Model.WithPhone</b>
+            <small>عندهم رقم تليفون</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon red"><partial name="_Icon" model="@("warning")" /></span>
+        <div class="qs-body">
+            <b>@Model.WithoutPhone</b>
+            <small>من غير رقم تليفون</small>
+        </div>
+    </div>
+    <div class="quick-stat">
+        <span class="qs-icon orange"><partial name="_Icon" model="@("car")" /></span>
+        <div class="qs-body">
+            <b>@Model.DistinctCars</b>
+            <small>عربيات اتسلمت للسواقين</small>
+        </div>
+    </div>
+</div>
+
+<form method="get" class="filters no-print reveal">
+    <div class="search-box">
+        <partial name="_Icon" model="@("search")" />
+        <input name="Q" value="@Model.Q" placeholder="ابحث باسم السواق أو رقم التليفون أو العربية..." autocomplete="off" />
+    </div>
+    <button class="btn">بحث</button>
+    @if (!string.IsNullOrWhiteSpace(Model.Q))
+    {
+        <a class="btn ghost" asp-page="Index">مسح البحث</a>
+    }
+</form>
+
+<div class="table-card reveal">
+    <div class="table-card-head">
+        <div>
+            <b>أرقام تليفونات السواقين</b>
+            <div><small>اكتب الرقم في الخانة واضغط «حفظ» — الرقم بيتسجل على كل تسليمات السواق.</small></div>
+        </div>
+        <span class="panel-chip">@Model.Rows.Count سواق</span>
+    </div>
+
+    @if (Model.Rows.Count == 0)
+    {
+        <div class="empty" style="border:0;border-radius:0;">
+            <partial name="_Icon" model="@("user")" />
+            <b>مفيش سواقين مطابقين</b>
+            <p>السواقين بيظهروا هنا أول ما تسجل أول تسليم باسمهم.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>السواق</th>
+                        <th>العربية اللي معاه</th>
+                        <th>عدد التسليمات</th>
+                        <th>آخر تسليم</th>
+                        <th>رقم التليفون</th>
+                        <th class="th-actions no-print">الإجراءات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    var current = r.Current;
+                    <tr>
+                        <td>
+                            <b>@r.Name</b>
+                            @if (string.IsNullOrWhiteSpace(r.Phone))
+                            {
+                                <small class="muted">لسه من غير رقم</small>
+                            }
+                        </td>
+                        <td>
+                            @if (current == null)
+                            {
+                                <span class="muted">مفيش عربية (مقطورة بس)</span>
+                            }
+                            else
+                            {
+                                <a class="plate" asp-page="/Vehicles/Details" asp-route-id="@current.Id">
+                                    <partial name="_Icon" model="@(current.Kind == VehicleKind.Car ? "car" : "truck")" />
+                                    @current.PlateNo
+                                </a>
+                                @if (!string.IsNullOrWhiteSpace(current.Code))
+                                {
+                                    <span class="vehicle-code" dir="ltr">@current.Code</span>
+                                }
+                            }
+                            @if (r.Cars.Count > 0)
+                            {
+                                <div>
+                                    <small class="muted" dir="ltr" title="@r.CarsText">
+                                        @string.Join(" · ", r.Cars.Take(3).Select(c => c.PlateNo))@(r.Cars.Count > 3 ? " …" : "")
+                                    </small>
+                                </div>
+                            }
+                        </td>
+                        <td><b>@r.Count</b></td>
+                        <td>
+                            @if (r.Last == null)
+                            {
+                                <span class="muted">—</span>
+                            }
+                            else
+                            {
+                                <span class="date-cell">
+                                    <b>@r.Last.DepartedAt.ToString("dd/MM/yyyy")</b>
+                                    <small>@r.Last.DepartedAt.ToString("HH:mm")</small>
+                                </span>
+                            }
+                        </td>
+                        <td>
+                            <form method="post" asp-page-handler="Phone" asp-route-q="@Model.Q" class="inline-form"
+                                  style="display:flex;gap:6px;align-items:center;">
+                                <input type="hidden" name="name" value="@r.Name" />
+                                <input name="phone" value="@r.Phone" dir="ltr" inputmode="tel" placeholder="01xxxxxxxxx"
+                                       style="max-width:160px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;" />
+                                <button class="btn teal sm" type="submit" title="حفظ رقم التليفون">
+                                    <partial name="_Icon" model="@("check")" />
+                                    حفظ
+                                </button>
+                            </form>
+                        </td>
+                        <td class="no-print">
+                            <div class="row-actions">
+                                @if (r.Last != null)
+                                {
+                                    <a class="icon-btn" asp-page="/Departures/Details" asp-route-id="@r.Last.Id" title="آخر إذن تسليم">
+                                        <partial name="_Icon" model="@("print")" />
+                                    </a>
+                                }
+                                @if (current != null)
+                                {
+                                    <a class="icon-btn" asp-page="/Vehicles/Details" asp-route-id="@current.Id" title="بيانات العربية">
+                                        <partial name="_Icon" model="@("eye")" />
+                                    </a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -50,12 +50,12 @@ public class IndexModel : PageModel
             .ToListAsync();
 
         var sb = new StringBuilder();
-        sb.AppendLine("النوع,الرقم,السواق,التاريخ,الحالة,تفاصيل الحالة,العداد,الوقود,المستلمات,مستلمات أخرى,الفاحص");
+        sb.AppendLine("النوع,الرقم,السواق,تليفون السواق,التاريخ,الحالة,تفاصيل الحالة,العداد,الوقود,المستلمات,مستلمات أخرى,الفاحص");
         foreach (var d in rows)
         {
             var cols = new[]
             {
-                Labels.Kind(d.Vehicle.Kind), d.Vehicle.PlateNo, d.DriverName,
+                Labels.Kind(d.Vehicle.Kind), d.Vehicle.PlateNo, d.DriverName, d.DriverPhone,
                 d.DepartedAt.ToString("yyyy-MM-dd HH:mm"), Labels.Cond(d.Condition), d.ConditionNotes,
                 d.Odometer?.ToString(), d.FuelLevel,
                 string.Join(" - ", d.Items.Select(i => i.ReceivableItem.Name)), d.OtherItems, d.InspectorName

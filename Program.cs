@@ -104,6 +104,7 @@ internal static class Program
             AddColumnIfMissing(db, "Vehicles", "Engine", "TEXT NULL");
             AddColumnIfMissing(db, "Vehicles", "AxleCount", "INTEGER NULL");
             AddColumnIfMissing(db, "Vehicles", "SpareCount", "INTEGER NULL");
+            AddColumnIfMissing(db, "Departures", "DriverPhone", "TEXT NULL");
 
             db.Database.ExecuteSqlRaw("""
                 CREATE TABLE IF NOT EXISTS "VehicleTires" (

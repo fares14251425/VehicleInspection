@@ -9,8 +9,15 @@ public class TiresModel : PageModel
     private readonly AppDb _db;
     public TiresModel(AppDb db) => _db = db;
 
+    /// <summary>كلمة السر اللي بتحل قفل رقم السريل.</summary>
+    public const string SerialPassword = "1425";
+
     public Vehicle V { get; set; } = null!;
     public List<TireLayout.Pos> Positions { get; set; } = new();
+
+    /// <summary>كلمة سر تعديل سريل الكاوتش (مطلوبة قبل أي تعديل على السريل).</summary>
+    [BindProperty]
+    public string? Password { get; set; }
 
     [BindProperty]
     public List<TireInput> Tires { get; set; } = new();
@@ -60,9 +67,13 @@ public class TiresModel : PageModel
             .GroupBy(t => t.Position)
             .ToDictionary(g => g.Key, g => g.First());
 
+        // رقم السريل مقفول: بيتعدّل بس بعد كلمة السر 1425، وباقي البيانات (الماركة والمقاس) عادية.
+        var unlocked = string.Equals(Password?.Trim(), SerialPassword, StringComparison.Ordinal);
+
         foreach (var p in positions)
         {
             var tire = v.Tires.FirstOrDefault(t => t.Position == p.Code);
+            var keptSerial = tire?.SerialNo;
             if (tire == null)
             {
                 tire = new VehicleTire { VehicleId = v.Id, Position = p.Code };
@@ -75,7 +86,7 @@ public class TiresModel : PageModel
 
             if (posted.TryGetValue(p.Code, out var input))
             {
-                tire.SerialNo = Clean(input.SerialNo);
+                tire.SerialNo = unlocked ? Clean(input.SerialNo) : keptSerial;
                 tire.Brand = Clean(input.Brand);
                 tire.Size = Clean(input.Size);
                 tire.UpdatedAt = DateTime.Now;
@@ -88,7 +99,9 @@ public class TiresModel : PageModel
             _db.VehicleTires.Remove(old);
 
         await _db.SaveChangesAsync();
-        TempData["Message"] = $"تم حفظ أرقام كاوتش {v.PlateNo}.";
+        TempData["Message"] = unlocked
+            ? $"تم حفظ أرقام كاوتش {v.PlateNo} — السريل كان مفتوح بكلمة السر."
+            : $"تم حفظ ماركة ومقاس كاوتش {v.PlateNo}. رقم السريل مقفول — لازم كلمة السر 1425 عشان يتعدّل.";
         return RedirectToPage("Details", new { id = v.Id });
     }
 

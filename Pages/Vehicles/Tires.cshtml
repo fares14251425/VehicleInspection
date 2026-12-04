@@ -36,8 +36,21 @@
             <span class="section-num"><partial name="_Icon" model="@("tire")" /></span>
             <div>
                 <h2>أرقام سريل الكاوتش</h2>
-                <p>اكتب رقم السريل كما هو مكتوب على الإطار. اتركه فاضي لو الإطار مش موجود.</p>
+                <p>رقم السريل مقفول ومش بيتعدل غير بكلمة السر. الماركة والمقاس بيتعدلوا عادي.</p>
             </div>
+        </div>
+
+        <div class="lock-bar">
+            <span class="qs-icon amber"><partial name="_Icon" model="@("shield")" /></span>
+            <div style="flex:1;min-width:200px;">
+                <b style="display:block;font-size:.86rem;">قفل رقم السريل</b>
+                <small class="muted">محتاج كلمة السر عشان تفتح تعديل السريل — من غيرها بيتحفظ زي ما هو.</small>
+            </div>
+            <label class="field" style="min-width:180px;gap:4px;">
+                <span>كلمة السر</span>
+                <input id="serialPassword" name="Password" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" dir="ltr" />
+            </label>
+            <span class="lock-state" id="lockState">مقفول — السريل مش بيتعدل</span>
         </div>
 
         <div class="table-wrap" style="border:1px solid var(--line);border-radius:14px;overflow:hidden;">
@@ -65,7 +78,10 @@
                             <span class="tire-pos">@p.Code</span>
                             <small class="tire-pos-label">@p.Label</small>
                         </td>
-                        <td><input name="Tires[@i].SerialNo" value="@tire?.SerialNo" placeholder="مثال: YLM05151" dir="ltr" /></td>
+                        <td>
+                            <input class="serial-input serial-locked" name="Tires[@i].SerialNo" value="@tire?.SerialNo"
+                                   data-serial="@tire?.SerialNo" placeholder="مثال: YLM05151" dir="ltr" readonly />
+                        </td>
                         <td><input name="Tires[@i].Brand" value="@tire?.Brand" placeholder="BRIDGE STONE" dir="ltr" /></td>
                         @if (!isCar)
                         {
@@ -91,3 +107,35 @@
         </span>
     </div>
 </form>
+
+<script>
+    (function () {
+        const pass = document.getElementById('serialPassword');
+        const state = document.getElementById('lockState');
+        const serials = Array.from(document.querySelectorAll('input.serial-input'));
+        if (!pass) return;
+
+        function apply() {
+            const open = pass.value.trim() === '1425';
+
+            serials.forEach(input => {
+                if (open) {
+                    input.removeAttribute('readonly');
+                    input.classList.remove('serial-locked');
+                } else {
+                    input.setAttribute('readonly', 'readonly');
+                    input.classList.add('serial-locked');
+                    input.value = input.dataset.serial || '';
+                }
+            });
+
+            if (state) {
+                state.textContent = open ? 'مفتوح — تقدر تعدّل السريل دلوقتي' : 'مقفول — السريل مش بيتعدل';
+                state.classList.toggle('open', open);
+            }
+        }
+
+        pass.addEventListener('input', apply);
+        apply();
+    })();
+</script>

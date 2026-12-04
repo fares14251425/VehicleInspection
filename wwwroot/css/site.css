@@ -2282,6 +2282,49 @@ ul.error {
     box-shadow: 0 0 0 3px rgba(13, 148, 136, .12);
 }
 
+/* رقم سريل الكاوتش مقفول لحد ما كلمة السر تتكتب */
+.tire-edit-table input.serial-locked {
+    background: #f1f5f9;
+    border-style: dashed;
+    color: #475569;
+    cursor: not-allowed;
+}
+
+.tire-edit-table input.serial-locked:focus {
+    border-color: var(--line-2);
+    box-shadow: none;
+    background: #f1f5f9;
+}
+
+.lock-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #f8fafc;
+}
+
+.lock-bar .qs-icon {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+}
+
+.lock-state {
+    font-size: .78rem;
+    font-weight: 800;
+    color: #b45309;
+    white-space: nowrap;
+}
+
+.lock-state.open {
+    color: #0f766e;
+}
+
 .tire-pos {
     display: block;
     font-weight: 900;

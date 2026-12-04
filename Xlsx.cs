@@ -31,7 +31,9 @@ public static class Xlsx
         var rows = new StringBuilder();
         foreach (var group in cells.GroupBy(c => c.Row).OrderBy(g => g.Key))
         {
-            rows.Append($"<row r=\"{group.Key}\">");
+            rows.Append(group.Key == 1
+                ? "<row r=\"1\" ht=\"30\" customHeight=\"1\">"
+                : $"<row r=\"{group.Key}\">");
             foreach (var cell in group.OrderBy(c => c.Col))
             {
                 var reference = CellRef(cell.Row, cell.Col);
@@ -54,10 +56,10 @@ public static class Xlsx
                   <pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>
                 </sheetView>
               </sheetViews>
-              <sheetFormatPr defaultRowHeight="18"/>
+              <sheetFormatPr defaultRowHeight="20"/>
               <cols>
-                <col min="1" max="1" width="26" customWidth="1"/>
-                <col min="2" max="{Math.Max(2, columnCount)}" width="11" customWidth="1"/>
+                <col min="1" max="1" width="32" customWidth="1"/>
+                <col min="2" max="{Math.Max(2, columnCount)}" width="16" customWidth="1"/>
               </cols>
               <sheetData>{rows}</sheetData>
               <pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
@@ -69,6 +71,9 @@ public static class Xlsx
             <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
             <workbook xmlns="{ns}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
               <sheets><sheet name="{Escape(sheetName)}" sheetId="1" r:id="rId1"/></sheets>
+              <definedNames>
+                <definedName name="_xlnm.Print_Titles" localSheetId="0">'{Escape(sheetName)}'!$1:$1</definedName>
+              </definedNames>
             </workbook>
             """;
 
